@@ -2,8 +2,10 @@ node_modules/
 dist/
 dist-*/
 .wrangler/
-test-results/
+test-results*/
 playwright-report/
 .env*
+# Public values only, see README.md, "Accounts"
+!.env.production
 *.local
 *.log

@@ -36,7 +36,8 @@ The end-to-end tests need Chromium: run `npx playwright install chromium` once, 
 
 ## Accounts
 
-Two build variables turn accounts on. Without them the app has no sign-in and stays on one phone:
+Two build variables, set in `.env.production`, turn accounts on. Without them the app has no
+sign-in and stays on one phone:
 
 - `VITE_SUPABASE_URL`: the project's address
 - `VITE_SUPABASE_PUBLISHABLE_KEY`: the key that starts with `sb_publishable_`
