@@ -9,6 +9,7 @@ import type { FreeLine } from '../../domain/types';
 import { S } from '../../strings';
 import { customerName } from '../customerView';
 import { useCustomer, useStock } from '../data';
+import { Gone } from '../Gone';
 import { Icon, ICONS, PRODUCT_ICONS } from '../icons';
 import { goBack } from '../navigation';
 import { ActionBar, AmountField, ASK_ABOVE, readAmount, Sheet, TextField } from '../parts';
@@ -25,7 +26,8 @@ export function Credit({ id }: { id: string }) {
   const [free, setFree] = useState<readonly FreeAmount[]>([]);
   const [adding, setAdding] = useState(false);
   const { busy, error, run } = useAction();
-  if (!data || !stockData) return null;
+  if (data === undefined || !stockData) return null;
+  if (data === null) return <Gone />;
 
   const { customer, entries } = data;
   const products = stockData.products.filter((p) => !p.archived);

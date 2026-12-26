@@ -7,6 +7,7 @@ import { normalisePhone } from '../../domain/whatsapp';
 import { S } from '../../strings';
 import { customerName } from '../customerView';
 import { useCustomer, useCustomerRows } from '../data';
+import { Gone } from '../Gone';
 import { goBack, openTab, replaceWith } from '../navigation';
 import { ActionBar, AmountField, ASK_ABOVE, ErrorBox, readAmount, Sheet, TextField } from '../parts';
 import { Screen } from '../Screen';
@@ -70,7 +71,8 @@ export function NewCustomer() {
 
 export function EditCustomer({ id }: { id: string }) {
   const data = useCustomer(id);
-  return data ? <EditForm key={id} {...data} /> : null;
+  if (data === undefined) return null;
+  return data ? <EditForm key={id} {...data} /> : <Gone />;
 }
 
 function EditForm({ customer, entries }: NonNullable<ReturnType<typeof useCustomer>>) {

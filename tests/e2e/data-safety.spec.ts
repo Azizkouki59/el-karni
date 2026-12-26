@@ -28,7 +28,7 @@ test('a credit saved offline survives closing and reopening the app offline', as
     await document.fonts.ready;
     return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family);
   });
-  expect(new Set(fonts)).toEqual(new Set(['Almarai', 'Lalezar']));
+  expect(fonts).toEqual(expect.arrayContaining(['Almarai', 'Lalezar']));
 });
 
 test('export, then restore on an empty phone', async ({ page, browser }) => {
@@ -131,4 +131,11 @@ test.describe('a new version of the app', () => {
     await button(secondWindow, S.credit.save).click();
     await expect(heading(secondWindow)).toHaveText('44,350');
   });
+});
+
+test('going back to a customer that a restore removed lands on the list', async ({ page }) => {
+  await openMockShop(page);
+  await page.evaluate(() => history.replaceState({ route: { screen: 'customer', id: 'missing' }, depth: 0 }, ''));
+  await page.reload();
+  await expect(heading(page)).toHaveText('220,650');
 });

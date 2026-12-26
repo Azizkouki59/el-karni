@@ -36,8 +36,7 @@ body {
   overscroll-behavior: none;
 }
 button, input { font: inherit; color: inherit; }
-/* Room for the dots and marks above and below Arabic letters. */
-input { line-height: 1.8; }
+input { font-family: 'Almarai Input', Almarai, sans-serif; line-height: normal; }
 button { border: 0; padding: 0; cursor: pointer; background: none; touch-action: manipulation; }
 button:disabled { cursor: default; opacity: 0.5; }
 :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }

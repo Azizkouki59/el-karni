@@ -6,6 +6,7 @@ import { stockLevel, stockStatus } from '../../domain/stock';
 import type { IconKey, Product } from '../../domain/types';
 import { S } from '../../strings';
 import { useStock } from '../data';
+import { Gone } from '../Gone';
 import { Icon, PRODUCT_ICONS } from '../icons';
 import { goBack } from '../navigation';
 import { ActionBar, AmountField, ASK_ABOVE, readAmount, TextField } from '../parts';
@@ -20,7 +21,7 @@ export function ProductPage({ id }: { id: string | null }) {
   if (!data) return null;
   if (id === null) return <ProductForm product={null} />;
   const product = data.products.find((p) => p.id === id);
-  return product ? <ProductForm key={id} product={product} level={stockLevel(data.stock, id)} /> : null;
+  return product ? <ProductForm key={id} product={product} level={stockLevel(data.stock, id)} /> : <Gone />;
 }
 
 function ProductForm({ product, level = { qty: 0, counted: false } }: { product: Product | null; level?: ReturnType<typeof stockLevel> }) {

@@ -6,6 +6,7 @@ import { formatMoney } from '../../domain/money';
 import { S } from '../../strings';
 import { viewCustomer } from '../customerView';
 import { useCustomer } from '../data';
+import { Gone } from '../Gone';
 import { goBack } from '../navigation';
 import { ActionBar, AmountField, ASK_ABOVE, readAmount } from '../parts';
 import { Screen } from '../Screen';
@@ -18,7 +19,8 @@ export function Payment({ id }: { id: string }) {
   const [entryId] = useState(() => crypto.randomUUID());
   const [text, setText] = useState('');
   const { busy, error, run } = useAction();
-  if (!data) return null;
+  if (data === undefined) return null;
+  if (data === null) return <Gone />;
 
   const balance = balanceOf(data.entries);
   const view = viewCustomer(data.customer, balance);

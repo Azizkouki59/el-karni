@@ -9,6 +9,7 @@ import { whatsappLink } from '../../domain/whatsapp';
 import { S } from '../../strings';
 import { viewCustomer } from '../customerView';
 import { useCustomer, useNow } from '../data';
+import { Gone } from '../Gone';
 import { Icon, ICONS } from '../icons';
 import { type Notice, open, showNotice } from '../navigation';
 import { ErrorBox, NoticeBox } from '../parts';
@@ -24,7 +25,8 @@ export function CustomerPage({ id, shop, notice }: { id: string; shop: Shop; not
   const [openId, setOpenId] = useState<string | null>(null);
   const [visible, setVisible] = useState(PAGE);
   const { busy, error, run } = useAction();
-  if (!data) return null;
+  if (data === undefined) return null;
+  if (data === null) return <Gone />;
 
   const { customer, entries } = data;
   const balance = balanceOf(entries);
