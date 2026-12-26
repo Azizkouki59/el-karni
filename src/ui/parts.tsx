@@ -2,22 +2,25 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef } from 'react'
 import { formatMoney, misreadMillimes, parseMoney } from '../domain/money';
 import type { Millimes } from '../domain/types';
 import { S } from '../strings';
+import { Icon, ICONS } from './icons';
 import type { Notice } from './navigation';
 
 /** The message and main button at the bottom of a form. */
 export function ActionBar(props: {
   message: string;
+  /** The message is the outcome of what was typed, not a hint. */
+  isResult?: boolean;
   tone?: 'blue' | 'red' | 'green';
   button: string;
   buttonTone?: 'blue' | 'red' | 'green';
   disabled: boolean;
   onPress: () => void;
 }) {
-  const { message, tone = 'blue', button, buttonTone = tone, disabled, onPress } = props;
+  const { message, isResult = false, tone = 'blue', button, buttonTone = tone, disabled, onPress } = props;
   return (
     <>
-      <div className={`bar-message ${tone}`} role="status">{message}</div>
-      <button type="button" className={`bar-button ${buttonTone}`} disabled={disabled} onClick={onPress}>{button}</button>
+      <div className={`bar-message ${tone}${isResult ? ' result' : ''}`} role="status">{message}</div>
+      <button type="button" className={`bar-button raised ${buttonTone}`} disabled={disabled} onClick={onPress}>{button}</button>
     </>
   );
 }
@@ -25,7 +28,8 @@ export function ActionBar(props: {
 export function NoticeBox({ notice, onUndo }: { notice: Notice; onUndo?: (entryId: string) => void }) {
   const { text, undoEntryId } = notice;
   return (
-    <div className="notice" role="status">
+    <div className="notice done" role="status">
+      <Icon path={ICONS.done} stroke={3} />
       <span>{text}</span>
       {undoEntryId && onUndo && (
         <button type="button" onClick={() => onUndo(undoEntryId)}>{S.entry.undo}</button>
@@ -45,11 +49,12 @@ export function TextField(props: {
   autoFocus?: boolean;
   inputMode?: 'text' | 'numeric' | 'tel';
   error?: string | null;
+  optional?: boolean;
 }) {
-  const { label, value, onChange, autoFocus, inputMode = 'text', error } = props;
+  const { label, value, onChange, autoFocus, inputMode = 'text', error, optional = false } = props;
   return (
     <label className="field">
-      {label}
+      <span>{label}{optional && <span className="optional"> {S.optional}</span>}</span>
       <input
         type="text" inputMode={inputMode} autoComplete="off" value={value} autoFocus={autoFocus}
         dir={inputMode === 'text' ? undefined : 'ltr'} aria-invalid={error ? true : undefined}
@@ -80,20 +85,30 @@ export function AmountField(props: {
   askAbove: AskAbove;
   big?: boolean;
   autoFocus?: boolean;
+  optional?: boolean;
 }) {
-  const { label, value, onChange, askAbove, big = false, autoFocus } = props;
+  const { label, value, onChange, askAbove, big = false, autoFocus, optional = false } = props;
   const otherReading = misreadMillimes(value, askAbove);
   const dinars = parseMoney(value);
   const id = useId();
+  const question = useRef<HTMLDivElement>(null);
+  const isAsking = otherReading !== null;
+  // With the keyboard open, the question would appear below the visible part of the form.
+  useEffect(() => {
+    if (isAsking) question.current?.scrollIntoView({ block: 'nearest' });
+  }, [isAsking]);
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id} type="text" inputMode="decimal" autoComplete="off" dir="ltr" className={big ? 'amount-big' : 'amount'}
-        value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)}
-      />
+      <label htmlFor={id}>{label}{optional && <span className="optional"> {S.optional}</span>}</label>
+      <div className="amount-box">
+        <input
+          id={id} type="text" inputMode="decimal" autoComplete="off" dir="ltr" className={big ? 'amount-big' : 'amount'}
+          value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)}
+        />
+        <span className="unit" aria-hidden="true">{S.currency}</span>
+      </div>
       {otherReading !== null && dinars !== null ? (
-        <div className="did-you-mean" role="group" aria-label={S.amount.didYouMean}>
+        <div ref={question} className="did-you-mean" role="group" aria-label={S.amount.didYouMean}>
           <span>{S.amount.didYouMean}</span>
           <div className="grid-2">
             {[otherReading, dinars].map((amount) => (

@@ -6,8 +6,27 @@ export const ICONS = {
   chat: 'M4 20l1.4-4.2A8 8 0 1 1 8.500 19z',
   remove: 'M7 7l10 10M17 7L7 17',
   edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+  done: 'M5 12.500l4.500 4.500L19 7.500',
+  carton: 'M7 9l2-4h6l2 4v12H7zM7 9h10M9 5V3h6v2',
+  bottle: 'M10 3h4v4l2 3v11H8V10l2-3zM8 14h8',
+  bag: 'M6 6c2 1 2-1 4 0s2-1 4 0 2-1 4 0v15H6zM9 12h6M9 15h6',
+  can: 'M6 6c0-3 12-3 12 0v12c0 3-12 3-12 0zM6 6c0 3 12 3 12 0M6 13h12',
+  egg: 'M12 3c4 0 6 6 6 10a6 6 0 0 1-12 0c0-4 2-10 6-10z',
+  glass: 'M7 4h10l-1 17H8zM7.500 10h9',
+  bread: 'M4 14.500C4 10 11 5.500 16 5.500c3 0 4.500 2 4 4.500-1 5-7 8.500-11.500 8.500C5.500 18.500 4 17 4 14.500zM9 10l2.500 3M13 8l2.500 3',
+  bar: 'M3 9l4-3h14v9l-4 3H3zM3 9h14v9M17 9l4-3',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
 } as const;
+
+/** What each ready name is sold in, so the owner finds it by shape. The rest comes in a bag. */
+const PACKAGES: Record<string, string> = {
+  حليب: ICONS.carton, عصير: ICONS.carton,
+  زيت: ICONS.bottle, ماء: ICONS.bottle, قازوز: ICONS.bottle, جافيل: ICONS.bottle,
+  طماطم: ICONS.can, هريسة: ICONS.can, تن: ICONS.can,
+  خبز: ICONS.bread, عظم: ICONS.egg, ياغرت: ICONS.glass, تاي: ICONS.glass,
+  جبن: ICONS.bar, زبدة: ICONS.bar, صابون: ICONS.bar, شكلاطة: ICONS.bar, كلينكس: ICONS.box,
+};
+export const itemIcon = (name: string): string => PACKAGES[name] ?? ICONS.bag;
 
 export function Icon({ path, size = 24, stroke = 2.1 }: { path: string; size?: number; stroke?: number }) {
   return (

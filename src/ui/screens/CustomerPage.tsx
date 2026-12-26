@@ -55,8 +55,8 @@ export function CustomerPage({ id, shop, notice }: { id: string; shop: Shop; not
       {notice && <NoticeBox notice={notice} onUndo={undo} />}
       <ErrorBox text={error} />
       <div className="grid-2">
-        <button type="button" className="duo red" onClick={() => open({ screen: 'credit', id })}>{S.customer.credit}</button>
-        <button type="button" className="duo green" disabled={balance <= 0} onClick={() => open({ screen: 'payment', id })}>{S.customer.payment}</button>
+        <button type="button" className="duo red raised" onClick={() => open({ screen: 'credit', id })}>{S.customer.credit}</button>
+        <button type="button" className="duo green raised" disabled={balance <= 0} onClick={() => open({ screen: 'payment', id })}>{S.customer.payment}</button>
       </div>
 
       <div className={`card padded ${view.tone}`}>
@@ -77,7 +77,7 @@ export function CustomerPage({ id, shop, notice }: { id: string; shop: Shop; not
       </div>
 
       {balance > 0 && (
-        <a className="button solid" style={{ textDecoration: 'none' }} target="_blank" rel="noopener"
+        <a className="button solid" target="_blank" rel="noopener"
           href={whatsappLink(customer.phone, S.customer.reminder(view.name, view.balance, shop.name))}>
           <Icon path={ICONS.chat} size={22} stroke={2.2} />
           {S.customer.whatsapp}

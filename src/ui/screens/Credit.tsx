@@ -39,16 +39,16 @@ export function Credit({ id }: { id: string }) {
   const message = error ?? (!amount ? S.credit.write : over ? S.credit.warning(formatMoney(use.excess)) : S.credit.after(formatMoney(after)));
   return (
     <Screen
-      back head={{ top: S.credit.title(view.name), big: view.balance, unit: S.currency, sub: S.customer.owes }}
+      back compact head={{ top: S.credit.title(view.name), big: view.balance, unit: S.currency, sub: S.customer.owes }}
       bar={
         <ActionBar
-          message={message} tone={error || over ? 'red' : 'blue'} buttonTone={over ? 'red' : 'blue'}
+          message={message} isResult={!!amount} tone={error || over ? 'red' : 'blue'} buttonTone={over ? 'red' : 'blue'}
           button={over ? S.credit.saveOver : S.credit.save} disabled={busy || !amount} onPress={save}
         />
       }
     >
       <AmountField label={S.credit.howMuch} value={text} onChange={setText} askAbove={ASK_ABOVE.credit} big autoFocus />
-      <TextField label={S.credit.what} value={label} onChange={setLabel} />
+      <TextField label={S.credit.what} optional value={label} onChange={setLabel} />
     </Screen>
   );
 }

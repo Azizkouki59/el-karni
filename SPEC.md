@@ -39,7 +39,18 @@ The names, prices and balances in the mockup are invented. Use them only as deve
 The owner decided on 26 December 2026 to remove products, prices and quantities: managing them was extra work.
 
 1. **A credit is an amount.** The new-credit screen has no product grid. The owner types the amount and, if he wants, what it was for.
-2. **The stock tab is a reminder.** It shows about 30 ready names. One tap means it ran out, another tap means it was bought. He types a name only when it is not there, and it stays for the next time. No price, quantity or minimum.
+2. **The stock tab is a reminder.** It shows about 30 ready names, each with a small icon. One tap means it ran out, another tap means it was bought. He types a name only when it is not there, and it stays for the next time. No price, quantity or minimum.
+
+### Interface rules
+
+Added in the design pass over all screens, on the same colours and fonts:
+
+- **White with an edge is for writing, a filled shape is for pressing.** A button never looks like a field.
+- The main actions (credit, payment, save, add a customer) stand on a darker edge and sink when pressed. Everything else is flat.
+- Screens where the owner types have a small header, so that the amount and the save button both stay in view with the keyboard open.
+- The customer's history looks like a page of the paper karni: ruled lines and a red margin before the amounts.
+- A disabled button is grey with readable text, not faded.
+- Motion only answers a press, and stops when the phone asks for reduced motion.
 
 ## 3. Rules that must never break
 

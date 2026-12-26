@@ -34,7 +34,7 @@ export function Payment({ id }: { id: string }) {
 
   return (
     <Screen
-      back head={{ top: S.payment.title(view.name), big: view.balance, unit: S.currency, sub: S.customer.owes }}
+      back compact head={{ top: S.payment.title(view.name), big: view.balance, unit: S.currency, sub: S.customer.owes }}
       bar={
         <ActionBar
           message={error ?? (!amount ? S.payment.write : tooMuch ? S.payment.tooMuch : S.payment.left(formatMoney(balance - amount)))}
@@ -43,12 +43,12 @@ export function Payment({ id }: { id: string }) {
       }
     >
       <AmountField label={S.payment.howMuch} value={text} onChange={setText} askAbove={ASK_ABOVE.debt} big />
-      <div className="grid-2">
+      <div className="grid-3">
         {QUICK_DINARS.map((dinars) => (
-          <button key={dinars} type="button" className="choice" onClick={() => setText(dinars)}>{S.money(dinars)}</button>
+          <button key={dinars} type="button" className="choice" aria-pressed={text === dinars} onClick={() => setText(dinars)}>{S.money(dinars)}</button>
         ))}
-        <button type="button" className="choice" onClick={() => setText(formatMoney(balance))}>{S.payment.all}</button>
       </div>
+      <button type="button" className="choice wide" aria-pressed={amount === balance} onClick={() => setText(formatMoney(balance))}>{S.payment.all}</button>
     </Screen>
   );
 }

@@ -4,6 +4,7 @@ import { dayTotals } from '../../domain/summary';
 import { S } from '../../strings';
 import { viewCustomer } from '../customerView';
 import { useCustomerRows, useEntriesSince, useNow, useToBuy } from '../data';
+import { Icon, itemIcon } from '../icons';
 import { open, openTab } from '../navigation';
 import { Screen } from '../Screen';
 import { UpdateNotice } from '../UpdateNotice';
@@ -41,6 +42,7 @@ export function Today() {
       <div className="card">
         {toBuy.missing.map((item) => (
           <button key={item.id} type="button" className="simple-row" onClick={() => openTab({ screen: 'stock' })}>
+            <Icon path={itemIcon(item.name)} size={26} stroke={1.8} />
             <span>{item.name}</span>
           </button>
         ))}
