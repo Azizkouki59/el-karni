@@ -1,0 +1,145 @@
+# Karni app: build specification
+
+## 1. The product
+
+A phone app for the Tunisian neighbourhood grocer (3attar). It replaces the paper credit notebook ("karni") and tracks the few products that matter most.
+
+- **Shop owner app (paid):** customer credit, payments, credit limits, stock of about 30 key products, a daily summary.
+- **Customer view (always free):** the customer opens a link and sees what they owe and why. Read-only.
+
+One promise drives every decision: *the shopkeeper records a credit in under 5 seconds, with a customer waiting in front of him.*
+
+The name is undecided. Keep it in one constant, `APP_NAME`, default `الكرني`. Do not hard-code it anywhere else.
+
+## 2. The design
+
+`design/` holds the approved mockup. Match its look, wording and layout.
+
+| File | What it is |
+|---|---|
+| `screens-1.png` | Credit list, customer page, new credit, stock |
+| `screens-2.png` | Daily summary, customer view |
+| `Main.dc.html` | All shop screens and their behaviour in one prototype |
+| `Client.dc.html` | The customer view |
+| `Fiche`, `Ajout`, `Stock`, `Youm` `.dc.html` | Entry points that open `Main` on another screen |
+
+How to read the `.dc.html` files: they use a design tool's template syntax (`<x-dc>`, `<sc-if>`, `<sc-for>`, `{{ }}`) and a runtime, `support.js`, that is not included. They will not run alone. Take the markup, inline styles, SVG icons, Arabic wording and the logic in the `Component` class as reference, then write clean components. Never import or recreate that runtime.
+
+Visual tokens, to define once as CSS variables:
+
+- Blue `#0F3D7A`, dark blue `#0A2A56`, yellow `#F6B92B`, credit red `#A3231B`, payment green `#8ED8AC` with `#0B3B22` text, amber `#8A4B00` / `#E58A00`
+- Background `#EDF3F8`, card `#FFFFFF`, text `#10263F`, secondary text `#465A70`
+- Headings and amounts: Lalezar. Everything else: Almarai 400/700/800. Self-host both, the app must work offline.
+- Zellij pattern in the header at low opacity, blue and yellow awning under it.
+
+The names, prices and balances in the mockup are invented. Use them only as development seed data, never in a production build.
+
+### Two deliberate changes from the mockup
+
+1. **Free-amount credit.** Only about 30 products are tracked, but customers buy anything. The new-credit screen needs a `حاجة أخرى` tile that adds an amount with an optional label. It can be combined with products.
+2. **Out-of-stock products stay tappable.** In the mockup they are disabled. In a real shop the owner may be holding the item while the app says 0. Let him record it, keep stock at 0 instead of going negative, and mark that product `ثبّت العدد`.
+
+## 3. Rules that must never break
+
+**Money**
+- Store amounts as integer millimes (1 د.ت = 1000). Never use floating point for money.
+- Display with a comma and three decimals: `43,000 د.ت`. Use Western digits.
+
+**The credit ledger**
+- It is append-only. A balance is always the sum of its entries, never a stored number that is edited.
+- An entry is never edited or deleted. A mistake is corrected by a reversing entry that points to the original. Offer `رجّع` (undo) right after each entry; it creates that reversal and restores the stock.
+- Each entry saves the product name, quantity and unit price at that moment. Changing a price later must not change history.
+- Recording a credit and reducing stock is one transaction: both happen or neither does.
+- A payment cannot exceed the balance.
+
+**The credit limit**
+- Status: normal below 85%, `قريب للحد` from 85% up to and including 100%, `فات الحد` above 100%.
+- Passing the limit warns before saving and names the exact excess. The owner may still continue. Save the fact that he overrode it.
+
+**Safety of the data**
+- Every action works with no internet connection.
+- Losing a shop's ledger is the worst possible failure. Ask the browser for persistent storage, and provide a full export and restore from Phase 1.
+
+## 4. Stack
+
+- React, TypeScript (strict), Vite, installable as a PWA
+- IndexedDB through Dexie as the source of truth on the phone
+- Supabase for accounts and sync, from Phase 2 only
+- Vitest for logic, Playwright for the main flows
+
+Use current stable versions and check each library's current documentation before configuring it. Add no other dependency without saying why. Keep business logic in pure functions, separate from React and from storage.
+
+Target: a cheap Android phone, 360 px wide, in Chrome. The interface is `dir="rtl"`, `lang="ar"`, with touch targets of at least 44 px. All text is Tunisian derja in Arabic script, kept in one strings file.
+
+## 5. Data model (starting point)
+
+- `shop`: id, name, created_at
+- `customer`: id, shop_id, name, phone (optional), limit_millimes, archived
+- `entry`: id, shop_id, customer_id, type (`credit` | `payment` | `opening` | `reversal`), amount_millimes (signed), lines, over_limit, reverses_entry_id, created_at
+- `product`: id, shop_id, name, icon, price_millimes, min_qty, needs_count, archived
+- `stock_move`: id, product_id, delta, reason (`credit` | `restock` | `adjust` | `reversal`), entry_id, created_at
+
+Generate UUIDs on the phone so that records can be created offline. Stock is the sum of its moves.
+
+## 6. Phases
+
+Build one phase at a time. At the end of each: run all tests, commit, summarise what works and what does not, then **stop and wait for approval**.
+
+### Phase 1: the shop app on one phone, no server
+
+- First run: shop name, then a starter list of common products the owner can edit
+- Credit list with search, new customer, opening balance from the old paper notebook
+- Customer page: credit, payment, limit, history, undo, WhatsApp reminder through a `wa.me` link that uses the saved phone number when there is one
+- New credit: product grid, `حاجة أخرى`, limit warning
+- Payment: typed amount, quick amounts, `الكل`
+- Stock: add, edit and archive products, change price and minimum, restock, adjust
+- Daily summary: credit given, payments received, customers near or over the limit, products to buy
+- Export and restore of all data as a file
+- Installable, and fully usable offline after the first load
+
+Done when a real shopkeeper could use it for a week on his own phone.
+
+### Phase 2: accounts and backup
+
+- Owner sign-in, with automatic background sync when online
+- Row Level Security on every table: a shop can only ever reach its own rows. Write tests that try to read another shop's data and must fail.
+- Restore everything on a new phone after signing in
+- Sync must be idempotent: sending the same record twice changes nothing
+
+### Phase 3: the free customer view
+
+- The owner sends the customer a private link. No account and no install.
+- The link holds a long random token. The owner can cancel it and create a new one.
+- The page shows only that customer's name, balance, remaining credit and history. It never exposes other customers, phone numbers or stock.
+- Read-only, with one action: `موش صحيح` on an entry flags it for the owner. It never changes the balance.
+
+### Phase 4: the paid plan
+
+- Credit stays free. Stock and the shopping list are paid after a 60-day trial.
+- When the trial ends, stock is locked but never deleted, and export still works.
+- Payment is collected by hand at first: an admin activates a shop until a given date. No online payment yet.
+
+### Not in scope
+
+Official invoices or a cash register, barcodes, AI, voice entry, supplier ordering, several shops per owner, iOS or Android store packages.
+
+## 7. Tests with known answers
+
+These values were worked out by hand. Write them as literals; do not compute the expected value with the code being tested.
+
+| Case | Expected |
+|---|---|
+| Entries 48,300 + 10,600 − 20,000 + 4,100 | Balance 43,000 |
+| Balance 43,000, limit 100 | 57,000 remaining, normal |
+| Balance 74,500, limit 80 | Near the limit |
+| Same customer takes 2 × 1,350 and 1 × 4,500 | Adds 7,200, balance 81,700, over by 1,700 |
+| Balance 80,000, limit 80 | Near the limit, not over |
+| Stock 24, credit of 2, then undo | 22, then 24; balance back to its start |
+| Stock 0, credit of 1 | Entry saved, stock 0, product flagged for counting |
+| Price goes from 1,350 to 1,500 | Old entries still show 1,350 |
+| Payment above the balance | Refused, nothing saved |
+| Credit saved while offline, app closed and reopened | Entry and stock are both there |
+
+## 8. Privacy
+
+Collect only a customer's name and, if the owner wants, a phone number. Never put names, phone numbers or tokens in logs. Keep every secret out of the repository and out of the browser bundle. Provide a way to erase a customer's personal details while keeping the anonymous amounts.

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الكرني</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Lalezar&display=swap">
+<style>
+body{margin:0}
+a{color:#0F3D7A}a:hover{color:#0A2A56}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #EDF3F8; color: #10263F; font-family: Almarai, sans-serif; font-size: 16px; line-height: 1.4">
+
+<div style="position: relative; background: #0F3D7A; color: #FFFFFF; padding: 22px 20px 16px; flex-shrink: 0">
+<svg aria-hidden="true" width="390" height="100%" style="position: absolute; inset: 0; opacity: 0.09">
+<defs><pattern id="zellij" width="52" height="52" patternUnits="userSpaceOnUse"><g fill="none" stroke="#FFFFFF" stroke-width="1.6"><rect x="13" y="13" width="26" height="26"></rect><rect x="13" y="13" width="26" height="26" transform="rotate(45 26 26)"></rect><path d="M0 26h7.6M44.4 26H52M26 0v7.6M26 44.4V52"></path></g></pattern></defs>
+<rect width="100%" height="100%" fill="url(#zellij)"></rect>
+</svg>
+<div style="position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px">
+<sc-if value="{{ hasBack }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="ارجع" onClick="{{ goBack }}" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: #FFFFFF; color: #0F3D7A; display: grid; place-items: center; cursor: pointer; flex-shrink: 0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+</sc-if>
+<div style="font-size: 17px; font-weight: 700">{{ headTop }}</div>
+</div>
+<div style="position: relative; display: flex; align-items: baseline; gap: 8px; margin-top: 4px">
+<h1 style="margin: 0; font-family: Lalezar, Almarai, sans-serif; font-weight: 400; font-size: 46px; line-height: 1.15">{{ headBig }}</h1>
+<div style="font-size: 18px; font-weight: 700">{{ headUnit }}</div>
+</div>
+<div style="position: relative; font-size: 15px; color: #DCE8F5">{{ headSub }}</div>
+</div>
+
+<svg aria-hidden="true" width="390" height="30" viewBox="0 0 390 30" style="display: block; flex-shrink: 0">
+<defs><pattern id="awning" width="52" height="30" patternUnits="userSpaceOnUse"><path d="M0 0h26v13a13 13 0 0 1-26 0z" fill="#F6B92B"></path><path d="M26 0h26v13a13 13 0 0 1-26 0z" fill="#0F3D7A"></path></pattern></defs>
+<rect width="390" height="30" fill="url(#awning)"></rect>
+</svg>
+
+<div style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 10px 16px 20px; display: flex; flex-direction: column; gap: 12px">
+
+<sc-if value="{{ isCredit }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 10px">
+<label style="flex: 1; min-width: 0"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">لوّج على كليان</span>
+<input type="search" placeholder="لوّج على كليان" value="{{ q }}" onChange="{{ setQ }}" style="width: 100%; height: 50px; box-sizing: border-box; border: 2px solid #B9CADB; border-radius: 14px; padding: 0 14px; font: 700 16px Almarai, sans-serif; background: #FFFFFF; color: #10263F"></label>
+<button type="button" onClick="{{ goNew }}" style="height: 50px; border: 0; border-radius: 14px; padding: 0 16px; background: #F6B92B; color: #0A2A56; font: 800 16px Almarai, sans-serif; cursor: pointer; white-space: nowrap">+ كليان</button>
+</div>
+<div style="background: #FFFFFF; border-radius: 18px; overflow: hidden; flex-shrink: 0">
+<sc-for list="{{ rows }}" as="c" hint-placeholder-count="6">
+<button type="button" onClick="{{ c.open }}" style="width: 100%; min-height: 82px; border: 0; border-bottom: 1px solid #DCE6EF; background: transparent; color: inherit; font-family: inherit; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-align: right; cursor: pointer">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 48 48" style="flex-shrink: 0"><g fill="{{ c.star }}"><rect x="8" y="8" width="32" height="32"></rect><rect x="8" y="8" width="32" height="32" transform="rotate(45 24 24)"></rect></g><text x="24" y="31" text-anchor="middle" font-family="Lalezar, Almarai" font-size="21" fill="{{ c.ink }}">{{ c.letter }}</text></svg>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 18px; font-weight: 800">{{ c.name }}</span>
+<span style="height: 6px; border-radius: 3px; background: #DCE6EF; overflow: hidden; display: block"><span style="display: block; height: 6px; background: {{ c.bar }}; width: {{ c.pct }}"></span></span>
+</span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; min-width: 92px">
+<span style="font-family: Lalezar, Almarai, sans-serif; font-size: 25px; line-height: 1.2; color: {{ c.color }}">{{ c.balance }}</span>
+<span style="font-size: 13px; font-weight: 700; color: {{ c.color }}">{{ c.note }}</span>
+</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isClient }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div role="status" style="background: #D8F0E1; color: #0E4A2B; border-radius: 14px; padding: 12px 14px; font-weight: 700">{{ toast }}</div></sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button type="button" onClick="{{ goAdd }}" style="height: 92px; border: 0; border-radius: 18px; background: #A3231B; color: #FFFFFF; font-family: Lalezar, Almarai, sans-serif; font-size: 27px; cursor: pointer">+ كريدي</button>
+<button type="button" onClick="{{ goPay }}" style="height: 92px; border: 0; border-radius: 18px; background: #8ED8AC; color: #0B3B22; font-family: Lalezar, Almarai, sans-serif; font-size: 27px; cursor: pointer">خلاص</button>
+</div>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<div><div style="font-size: 14px; color: #465A70">حدّ الكريدي</div><div style="font-family: Lalezar, Almarai, sans-serif; font-size: 25px; line-height: 1.2">{{ cur.limit }} <span style="font: 700 16px Almarai, sans-serif">د.ت</span></div></div>
+<div style="display: flex; gap: 8px">
+<button type="button" aria-label="نقّص الحد" onClick="{{ limDown }}" style="width: 46px; height: 46px; border: 2px solid #0F3D7A; border-radius: 12px; background: #FFFFFF; color: #0F3D7A; font: 800 24px Almarai, sans-serif; cursor: pointer">−</button>
+<button type="button" aria-label="زيد في الحد" onClick="{{ limUp }}" style="width: 46px; height: 46px; border: 2px solid #0F3D7A; border-radius: 12px; background: #FFFFFF; color: #0F3D7A; font: 800 24px Almarai, sans-serif; cursor: pointer">+</button>
+</div>
+</div>
+<div style="height: 12px; border-radius: 6px; background: #DCE6EF; overflow: hidden"><div style="height: 12px; background: {{ cur.bar }}; width: {{ cur.pct }}"></div></div>
+<div style="font-size: 15px; font-weight: 700; color: {{ cur.color }}">{{ cur.left }}</div>
+</div>
+<a href="{{ waLink }}" target="_blank" rel="noopener" style="min-height: 50px; border-radius: 14px; background: #0F3D7A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-size: 17px; text-decoration: none; flex-shrink: 0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.4-4.2A8 8 0 1 1 8.500 19z"></path></svg>ابعثلو حسابو في واتساب</a>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 4px 14px; flex-shrink: 0">
+<sc-for list="{{ cur.hist }}" as="h" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 58px; border-bottom: 1px solid #C9DAEA">
+<div style="flex: 1; min-width: 0"><div style="font-weight: 700">{{ h.t }}</div><div style="font-size: 14px; color: #465A70">{{ h.d }}</div></div>
+<div dir="ltr" style="font-family: Lalezar, Almarai, sans-serif; font-size: 21px; color: {{ h.color }}">{{ h.amount }}</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAdd }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ tiles }}" as="p" hint-placeholder-count="12">
+<div style="position: relative">
+<button type="button" onClick="{{ p.add }}" disabled="{{ p.off }}" style="width: 100%; height: 116px; box-sizing: border-box; border: 3px solid {{ p.edge }}; border-radius: 16px; background: {{ p.bg }}; color: #10263F; opacity: {{ p.fade }}; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; padding: 4px">
+<svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0F3D7A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ p.icon }}"></path></svg>
+<span style="font-size: 16px; font-weight: 800">{{ p.name }}</span>
+<span style="font-size: 14px; color: #465A70">{{ p.priceT }}</span>
+</button>
+<sc-if value="{{ p.n }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="نقّص واحد" onClick="{{ p.sub }}" style="position: absolute; top: -4px; left: -4px; width: 44px; height: 44px; border: 3px solid #EDF3F8; border-radius: 22px; background: #0F3D7A; color: #FFFFFF; font: 800 17px Almarai, sans-serif; cursor: pointer; padding: 0">{{ p.nT }}</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPay }}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; flex-direction: column; gap: 8px; font-weight: 800; font-size: 17px">قدّاش خلّص بالدينار؟
+<input type="number" inputmode="decimal" min="0" value="{{ payRaw }}" onChange="{{ setPay }}" style="height: 84px; border: 3px solid #0F3D7A; border-radius: 18px; background: #FFFFFF; color: #10263F; font-family: Lalezar, Almarai, sans-serif; font-size: 44px; text-align: center; box-sizing: border-box; width: 100%"></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ chips }}" as="k" hint-placeholder-count="4">
+<button type="button" onClick="{{ k.pick }}" style="height: 62px; border: 2px solid #B9CADB; border-radius: 16px; background: #FFFFFF; color: #10263F; font: 800 19px Almarai, sans-serif; cursor: pointer">{{ k.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isNew }}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; flex-direction: column; gap: 8px; font-weight: 800; font-size: 17px">اسم الكليان
+<input type="text" value="{{ newName }}" onChange="{{ setName }}" style="height: 58px; border: 3px solid #0F3D7A; border-radius: 16px; background: #FFFFFF; color: #10263F; font: 700 20px Almarai, sans-serif; padding: 0 14px; box-sizing: border-box; width: 100%"></label>
+<div style="font-weight: 800; font-size: 17px; margin-top: 6px">حدّ الكريدي</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ limits }}" as="l" hint-placeholder-count="3">
+<button type="button" onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="height: 62px; border: 3px solid {{ l.edge }}; border-radius: 16px; background: {{ l.bg }}; color: #10263F; font: 800 19px Almarai, sans-serif; cursor: pointer">{{ l.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isStock }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border-radius: 18px; overflow: hidden; flex-shrink: 0">
+<sc-for list="{{ stock }}" as="p" hint-placeholder-count="7">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 74px; padding: 0 12px; border-bottom: 1px solid #DCE6EF">
+<div style="width: 46px; height: 46px; border-radius: 12px; background: {{ p.tint }}; display: grid; place-items: center; flex-shrink: 0"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{ p.tone }}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ p.icon }}"></path></svg></div>
+<div style="flex: 1; min-width: 0"><div style="font-size: 18px; font-weight: 800">{{ p.name }}</div><div style="font-size: 14px; font-weight: 700; color: {{ p.tone }}">{{ p.status }}</div></div>
+<button type="button" aria-label="نقّص واحد" onClick="{{ p.dec }}" style="width: 44px; height: 44px; border: 2px solid #B9CADB; border-radius: 12px; background: #FFFFFF; color: #0F3D7A; font: 800 22px Almarai, sans-serif; cursor: pointer">−</button>
+<div style="width: 34px; text-align: center; font-family: Lalezar, Almarai, sans-serif; font-size: 25px">{{ p.qty }}</div>
+<button type="button" aria-label="زيد واحد" onClick="{{ p.inc }}" style="width: 44px; height: 44px; border: 2px solid #B9CADB; border-radius: 12px; background: #FFFFFF; color: #0F3D7A; font: 800 22px Almarai, sans-serif; cursor: pointer">+</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isToday }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #A3231B; color: #FFFFFF; border-radius: 18px; padding: 14px"><div style="font-weight: 700">طلع كريدي</div><div style="font-family: Lalezar, Almarai, sans-serif; font-size: 34px; line-height: 1.2">{{ outToday }}</div></div>
+<div style="background: #8ED8AC; color: #0B3B22; border-radius: 18px; padding: 14px"><div style="font-weight: 700">دخل خلاص</div><div style="font-family: Lalezar, Almarai, sans-serif; font-size: 34px; line-height: 1.2">{{ inToday }}</div></div>
+</div>
+<h2 style="margin: 6px 0 0; font-family: Lalezar, Almarai, sans-serif; font-weight: 400; font-size: 24px; line-height: 1.3">فاتو الحد ولا قريب</h2>
+<div style="background: #FFFFFF; border-radius: 18px; overflow: hidden; flex-shrink: 0">
+<sc-for list="{{ risky }}" as="c" hint-placeholder-count="2">
+<button type="button" onClick="{{ c.open }}" style="width: 100%; min-height: 58px; border: 0; border-bottom: 1px solid #DCE6EF; background: transparent; color: inherit; font-family: inherit; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 17px; font-weight: 800"><span>{{ c.name }}</span><span style="color: {{ c.color }}">{{ c.note }}</span></button>
+</sc-for>
+</div>
+<h2 style="margin: 6px 0 0; font-family: Lalezar, Almarai, sans-serif; font-weight: 400; font-size: 24px; line-height: 1.3">لازمك تشري</h2>
+<div style="background: #FFFFFF; border-radius: 18px; overflow: hidden; flex-shrink: 0">
+<sc-for list="{{ toBuy }}" as="p" hint-placeholder-count="3">
+<div style="min-height: 58px; border-bottom: 1px solid #DCE6EF; padding: 0 14px; display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 800"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F3D7A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ p.icon }}"></path></svg><span style="flex: 1">{{ p.name }}</span><span style="font-size: 15px; color: {{ p.tone }}">{{ p.status }}</span></div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{ hasBar }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border-top: 1px solid #C9DAEA; padding: 12px 16px 18px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0">
+<div style="border-radius: 12px; padding: 10px 12px; font-weight: 800; background: {{ bar.bg }}; color: {{ bar.ink }}">{{ bar.msg }}</div>
+<button type="button" onClick="{{ bar.go }}" disabled="{{ bar.off }}" style="height: 60px; border: 0; border-radius: 16px; background: {{ bar.btn }}; color: {{ bar.btnInk }}; font-family: Lalezar, Almarai, sans-serif; font-size: 25px; cursor: pointer">{{ bar.label }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasNav }}" hint-placeholder-val="{{ true }}">
+<nav aria-label="القائمة" style="background: #FFFFFF; border-top: 1px solid #C9DAEA; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 10px 14px; gap: 6px; flex-shrink: 0">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+<button type="button" onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="height: 58px; border: 0; border-radius: 14px; background: {{ t.bg }}; color: #0F3D7A; font: 800 15px Almarai, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.icon }}"></path></svg>{{ t.label }}</button>
+</sc-for>
+</nav>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":null,"default":"credit"},"$preview":{"width":390,"height":844}}'>
+const ICON = {
+carton: 'M7 9l2-4h6l2 4v12H7zM7 9h10M9 5V3h6v2',
+bottle: 'M10 3h4v4l2 3v11H8V10l2-3zM8 14h8',
+bag: 'M6 6c2 1 2-1 4 0s2-1 4 0 2-1 4 0v15H6zM9 12h6M9 15h6',
+can: 'M6 6c0-3 12-3 12 0v12c0 3-12 3-12 0zM6 6c0 3 12 3 12 0M6 13h12',
+egg: 'M12 3c4 0 6 6 6 10a6 6 0 0 1-12 0c0-4 2-10 6-10z',
+glass: 'M7 4h10l-1 17H8zM7.500 10h9'
+};
+const now = 'اليوم';
+class Component extends DCLogic {
+state = {
+screen: null, cid: null, cart: null, pay: '', q: '', toast: '', newName: '', newLimit: 100,
+clients: [
+{ id: 1, name: 'أم ياسين', limit: 100, hist: [{ d: now, t: '2 حليب، 1 سكّر', v: 4100 }, { d: 'البارح', t: 'خلاص', v: -20000 }, { d: 'الاربعاء', t: '1 زيت، 2 مقرونة، 1 قهوة', v: 10600 }, { d: 'قبل', t: 'كريدي قديم', v: 48300 }] },
+{ id: 2, name: 'سي منير', limit: 80, hist: [{ d: now, t: '1 قهوة، 2 ماء', v: 5900 }, { d: 'قبل', t: 'كريدي قديم', v: 68600 }] },
+{ id: 4, name: 'وليد التاكسيست', limit: 50, hist: [{ d: 'البارح', t: '1 قهوة، 1 ماء', v: 5200 }, { d: 'قبل', t: 'كريدي قديم', v: 48000 }] },
+{ id: 6, name: 'سناء', limit: 70, hist: [{ d: 'البارح', t: '1 عظم، 2 كسكسي', v: 3900 }, { d: 'قبل', t: 'كريدي قديم', v: 27550 }] },
+{ id: 3, name: 'خالتي زهرة', limit: 60, hist: [{ d: 'الاربعاء', t: 'خلاص', v: -15000 }, { d: 'الاثنين', t: '2 سميد، 1 هريسة', v: 4100 }, { d: 'قبل', t: 'كريدي قديم', v: 29400 }] },
+{ id: 5, name: 'عم الطاهر', limit: 120, hist: [{ d: now, t: 'خلاص', v: -27000 }, { d: 'قبل', t: 'كريدي قديم', v: 27000 }] }
+],
+products: [
+{ id: 'milk', name: 'حليب', price: 1350, qty: 24, min: 12, icon: ICON.carton },
+{ id: 'sugar', name: 'سكّر', price: 1400, qty: 9, min: 6, icon: ICON.bag },
+{ id: 'coffee', name: 'قهوة', price: 4500, qty: 4, min: 5, icon: ICON.bag },
+{ id: 'oil', name: 'زيت', price: 4200, qty: 11, min: 6, icon: ICON.bottle },
+{ id: 'water', name: 'ماء', price: 700, qty: 36, min: 12, icon: ICON.bottle },
+{ id: 'pasta', name: 'مقرونة', price: 950, qty: 18, min: 10, icon: ICON.bag },
+{ id: 'tomato', name: 'طماطم', price: 2450, qty: 3, min: 6, icon: ICON.can },
+{ id: 'harissa', name: 'هريسة', price: 1900, qty: 0, min: 5, icon: ICON.can },
+{ id: 'couscous', name: 'كسكسي', price: 1250, qty: 14, min: 8, icon: ICON.bag },
+{ id: 'semolina', name: 'سميد', price: 1100, qty: 10, min: 8, icon: ICON.bag },
+{ id: 'eggs', name: 'عظم', price: 1400, qty: 16, min: 8, icon: ICON.egg },
+{ id: 'tea', name: 'تاي', price: 2200, qty: 7, min: 4, icon: ICON.glass }
+]
+};
+renderVals() {
+const S = this.state, start = this.props.start ?? 'credit';
+const screen = S.screen ?? start;
+const go = (s, extra) => this.setState({ screen: s, toast: '', ...(extra || {}) });
+const fmt = (m) => { const a = Math.abs(Math.round(m)); return Math.floor(a / 1000) + ',' + String(a % 1000).padStart(3, '0'); };
+const bal = (c) => c.hist.reduce((a, h) => a + h.v, 0);
+const view = (c) => {
+const b = bal(c), r = b / (c.limit * 1000), over = r > 1, near = r >= 0.85, zero = b <= 0;
+return { name: c.name, letter: c.name.replace(/^(أم|سي|عم|خالتي) /, '').charAt(0), b, r,
+balance: zero ? '0' : fmt(b), pct: Math.min(100, Math.round(r * 100)) + '%',
+color: over ? '#A3231B' : near ? '#8A4B00' : zero ? '#17633B' : '#10263F',
+bar: over ? '#A3231B' : near ? '#E58A00' : '#0F3D7A',
+star: over ? '#A3231B' : '#F6B92B', ink: over ? '#FFFFFF' : '#0A2A56',
+note: over ? 'فات الحد' : near ? 'قريب للحد' : zero ? 'خالص' : 'د.ت',
+limit: c.limit,
+left: over ? 'فات الحد بـ ' + fmt(b - c.limit * 1000) + ' د.ت' : 'مازال ينجم ياخو ' + fmt(c.limit * 1000 - b) + ' د.ت',
+open: () => go('client', { cid: c.id }) };
+};
+const cid = S.cid ?? (start === 'add' ? 2 : 1);
+const c = S.clients.find((x) => x.id === cid), cv = view(c);
+const upd = (fn) => S.clients.map((x) => (x.id === cid ? fn(x) : x));
+const cart = S.cart ?? (start === 'add' ? { milk: 2, coffee: 1 } : {});
+const setCart = (id, n) => this.setState({ cart: { ...cart, [id]: n } });
+const total = S.products.reduce((a, p) => a + (cart[p.id] || 0) * p.price, 0);
+const after = cv.b + total, lim = c.limit * 1000;
+const mood = (p) => p.qty <= 0 ? { status: 'وفى', tone: '#A3231B', tint: '#FBE1DE', rank: 0 } : p.qty <= p.min ? { status: 'قريب يوفى', tone: '#8A4B00', tint: '#FFEBC2', rank: 1 } : { status: 'موجود', tone: '#0F3D7A', tint: '#DCE9F6', rank: 2 };
+const setQty = (id, d) => this.setState({ products: S.products.map((p) => (p.id === id ? { ...p, qty: Math.max(0, p.qty + d) } : p)) });
+const stock = S.products.map((p) => ({ ...p, ...mood(p), inc: () => setQty(p.id, 1), dec: () => setQty(p.id, -1) })).sort((a, b) => a.rank - b.rank);
+const low = stock.filter((p) => p.rank < 2);
+const all = S.clients.map(view);
+const payM = Math.max(0, Math.round((parseFloat(S.pay) || 0) * 1000));
+const today = S.clients.flatMap((x) => x.hist).filter((h) => h.d === now);
+const heads = {
+credit: ['عطرية عم صالح', fmt(all.reduce((a, x) => a + Math.max(0, x.b), 0)), 'د.ت', 'فلوسك عند ' + all.filter((x) => x.b > 0).length + ' كليانات'],
+stock: ['السلعة', String(low.length), 'لازمهم يتعاودو', 'من ' + stock.length + ' نوع سلعة'],
+today: ['السبت 26 ديسمبر', 'اليوم', '', 'آش صار في الحانوت'],
+client: [c.name, cv.balance, 'د.ت', cv.b > 0 ? 'باقي في الكرني' : 'خالص، ما عندو شي'],
+add: ['كريدي جديد: ' + c.name, fmt(total), 'د.ت', 'أنزل على السلعة إلي خذاها'],
+pay: ['خلاص: ' + c.name, cv.balance, 'د.ت', 'باقي في الكرني'],
+new: ['الكرني', 'كليان جديد', '', 'اسم وحدّ، وبرّا']
+};
+const h = heads[screen];
+let bar = {};
+if (screen === 'add') {
+const over = after > lim;
+bar = { bg: over ? '#FBE1DE' : '#DCE9F6', ink: over ? '#8A1A13' : '#0A2A56',
+msg: total === 0 ? 'اختار سلعة' : over ? 'رد بالك: يفوت الحد بـ ' + fmt(after - lim) + ' د.ت' : 'الكرني يولّي ' + fmt(after) + ' د.ت',
+label: over ? 'قيّد، وأنا نتحمّل' : 'قيّد', btn: over ? '#A3231B' : '#0F3D7A', btnInk: '#FFFFFF', off: total === 0,
+go: () => { if (!total) return; const t = S.products.filter((p) => cart[p.id]).map((p) => cart[p.id] + ' ' + p.name).join('، ');
+go('client', { cid, cart: {}, clients: upd((x) => ({ ...x, hist: [{ d: now, t, v: total }, ...x.hist] })), products: S.products.map((p) => ({ ...p, qty: p.qty - (cart[p.id] || 0) })), toast: 'تقيّد، والسلعة نقصت وحدها.' }); } };
+} else if (screen === 'pay') {
+const ok = payM > 0 && payM <= cv.b;
+bar = { bg: '#D8F0E1', ink: '#0B3B22', msg: payM > cv.b ? 'أكثر ملّي في الكرني' : payM ? 'يبقى عندو ' + fmt(cv.b - payM) + ' د.ت' : 'اكتب قدّاش خلّص', label: 'قيّد الخلاص', btn: '#17633B', btnInk: '#FFFFFF', off: !ok,
+go: () => { if (ok) go('client', { cid, pay: '', clients: upd((x) => ({ ...x, hist: [{ d: now, t: 'خلاص', v: -payM }, ...x.hist] })), toast: 'الخلاص تقيّد.' }); } };
+} else if (screen === 'new') {
+const nm = S.newName.trim();
+bar = { bg: '#DCE9F6', ink: '#0A2A56', msg: 'الحد تنجّم تبدّلو وقت إلي تحب', label: 'زيدو في الكرني', btn: '#0F3D7A', btnInk: '#FFFFFF', off: !nm,
+go: () => { if (nm) { const id = Date.now(); go('client', { cid: id, newName: '', clients: [{ id, name: nm, limit: S.newLimit, hist: [] }, ...S.clients] }); } } };
+}
+const setLim = (d) => this.setState({ clients: upd((x) => ({ ...x, limit: Math.max(10, x.limit + d) })) });
+return {
+isCredit: screen === 'credit', isClient: screen === 'client', isAdd: screen === 'add', isPay: screen === 'pay', isNew: screen === 'new', isStock: screen === 'stock', isToday: screen === 'today',
+hasBar: ['add', 'pay', 'new'].includes(screen), hasNav: ['credit', 'client', 'stock', 'today'].includes(screen), hasBack: ['client', 'add', 'pay', 'new'].includes(screen),
+goBack: () => go(screen === 'add' || screen === 'pay' ? 'client' : 'credit', { cid }),
+headTop: h[0], headBig: h[1], headUnit: h[2], headSub: h[3],
+q: S.q, setQ: (e) => this.setState({ q: e.target.value }), goNew: () => go('new'),
+rows: all.filter((x) => x.name.includes(S.q.trim())),
+cur: { ...cv, hist: c.hist.map((x) => ({ ...x, amount: (x.v < 0 ? '−' : '+') + fmt(x.v), color: x.v < 0 ? '#17633B' : '#A3231B' })) },
+toast: S.toast, goAdd: () => go('add', { cid, cart: {} }), goPay: () => go('pay', { cid, pay: '' }),
+limUp: () => setLim(10), limDown: () => setLim(-10),
+waLink: 'https://wa.me/?text=' + encodeURIComponent('عسلامة ' + c.name + '، باقي في الكرني ' + cv.balance + ' د.ت عند عطرية عم صالح. وقت إلي يساعدك.'),
+tiles: S.products.map((p) => { const n = cart[p.id] || 0, out = p.qty <= 0; return { ...p, n: n > 0, nT: '×' + n, off: out || n >= p.qty, priceT: out ? 'وفى' : fmt(p.price), fade: out ? 0.55 : 1, edge: n ? '#0F3D7A' : '#FFFFFF', bg: n ? '#DCE9F6' : '#FFFFFF', add: () => setCart(p.id, n + 1), sub: () => setCart(p.id, n - 1) }; }),
+payRaw: S.pay, setPay: (e) => this.setState({ pay: e.target.value }),
+chips: [5, 10, 20].map((v) => ({ label: v + ' د.ت', pick: () => this.setState({ pay: String(v) }) })).concat([{ label: 'الكل', pick: () => this.setState({ pay: String(Math.max(0, cv.b) / 1000) }) }]),
+newName: S.newName, setName: (e) => this.setState({ newName: e.target.value }),
+limits: [50, 100, 150].map((v) => ({ label: v + ' د.ت', on: S.newLimit === v, edge: S.newLimit === v ? '#0F3D7A' : '#FFFFFF', bg: S.newLimit === v ? '#DCE9F6' : '#FFFFFF', pick: () => this.setState({ newLimit: v }) })),
+stock, toBuy: low, risky: all.filter((x) => x.r >= 0.85),
+outToday: fmt(today.filter((x) => x.v > 0).reduce((a, x) => a + x.v, 0)), inToday: fmt(today.filter((x) => x.v < 0).reduce((a, x) => a + x.v, 0)),
+bar,
+tabs: [['credit', 'الكرني', 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3'], ['stock', 'السلعة', 'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9'], ['today', 'اليوم', 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 2v2M12 20v2M2 12h2M20 12h2']].map((t) => { const on = t[0] === screen || (t[0] === 'credit' && screen === 'client'); return { label: t[1], icon: t[2], cur: on ? 'page' : 'false', bg: on ? '#F6B92B' : '#FFFFFF', go: () => go(t[0]) }; })
+};
+}
+}
+</script>
+</body>
+</html>
