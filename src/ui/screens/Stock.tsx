@@ -1,6 +1,7 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import * as actions from '../../db/actions';
 import { db } from '../../db/instance';
+import type { ToBuy } from '../../domain/types';
 import { S } from '../../strings';
 import { useToBuy } from '../data';
 import { Icon, ICONS } from '../icons';
@@ -9,20 +10,39 @@ import { Screen } from '../Screen';
 import { UpdateNotice } from '../UpdateNotice';
 import { useAction } from '../useAction';
 
-/** The owner's reminder of what ran out. No prices and no quantities. */
+const COMMON: ReadonlySet<string> = new Set(S.stock.common);
+
+/**
+ * The owner's reminder of what ran out. No prices and no quantities: one tap on a name
+ * means it ran out, another tap means it was bought.
+ */
 export function Stock() {
   const items = useToBuy();
-  const [name, setName] = useState('');
+  const order = useRef<Map<string, number> | null>(null);
+  const [text, setText] = useState('');
   const { error, run } = useAction();
   if (!items) return null;
 
   const { missing, bought } = items;
+  const known = new Map<string, ToBuy>([...missing, ...bought].map((item) => [item.name, item]));
+  const names = [...new Set([...known.keys(), ...COMMON])];
+  // What is missing comes first, but only when the screen opens. If names moved after each
+  // tap, the next tap would land on another one. A name just typed goes last, next to the field.
+  order.current ??= new Map(names.map((name, i) => [name, i]));
+  const position = (name: string) => order.current?.get(name) ?? names.length;
+  names.sort((a, b) => position(a) - position(b));
+
+  const toggle = (name: string) => {
+    const item = known.get(name);
+    void run(() => (item?.bought_at === null ? actions.setBought(db, item.id, true) : actions.addToBuy(db, name)));
+  };
   const add = (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    const name = text.trim();
+    if (!name) return;
     void run(async () => {
-      await actions.addToBuy(db, name.trim());
-      setName('');
+      await actions.addToBuy(db, name);
+      setText('');
     });
   };
 
@@ -33,37 +53,29 @@ export function Stock() {
     >
       <UpdateNotice />
       <ErrorBox text={error} />
-      <form className="inline-form" onSubmit={add}>
-        <TextField label={S.stock.what} value={name} onChange={setName} />
-        <button type="submit" className="button solid" disabled={!name.trim()}>{S.stock.add}</button>
-      </form>
-      <div className="card">
-        {missing.map((item) => (
-          <label key={item.id} className="check-row">
-            <input type="checkbox" checked={false} onChange={() => run(() => actions.setBought(db, item.id, true))} />
-            <span>{item.name}</span>
-          </label>
-        ))}
-        {missing.length === 0 && <div className="empty">{S.stock.empty}</div>}
-      </div>
-      {bought.length > 0 && (
-        <>
-          <h2>{S.stock.bought}</h2>
-          <div className="card">
-            {bought.map((item) => (
-              <div key={item.id} className="check-row done">
-                <label>
-                  <input type="checkbox" checked onChange={() => run(() => actions.setBought(db, item.id, false))} />
-                  <span>{item.name}</span>
-                </label>
-                <button type="button" aria-label={S.stock.remove(item.name)} onClick={() => run(() => actions.removeToBuy(db, item.id))}>
-                  <Icon path={ICONS.remove} />
+      <div className="grid-3">
+        {names.map((name) => {
+          const item = known.get(name);
+          const isMissing = item?.bought_at === null;
+          return (
+            <div key={name} className="item">
+              <button type="button" className="item-button" aria-pressed={isMissing} onClick={() => toggle(name)}>
+                <span>{name}</span>
+                {isMissing && <small>{S.stock.out}</small>}
+              </button>
+              {item && !isMissing && !COMMON.has(name) && (
+                <button type="button" className="item-remove" aria-label={S.stock.remove(name)} onClick={() => run(() => actions.removeToBuy(db, item.id))}>
+                  <Icon path={ICONS.remove} size={18} />
                 </button>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <form className="inline-form" onSubmit={add}>
+        <TextField label={S.stock.other} value={text} onChange={setText} />
+        <button type="submit" className="button solid" disabled={!text.trim()}>{S.stock.add}</button>
+      </form>
     </Screen>
   );
 }

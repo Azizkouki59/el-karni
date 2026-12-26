@@ -14,8 +14,7 @@ test('a credit saved offline survives closing and reopening the app offline', as
   await giveCredit(page, '2,7');
   await expect(heading(page)).toHaveText('45,700');
   await tab(page, S.nav.stock).click();
-  await page.getByLabel(S.stock.what).fill('روز');
-  await button(page, S.stock.add).click();
+  await page.locator('.item-button', { hasText: 'روز' }).click();
   await expect(heading(page)).toHaveText('4');
   await page.close();
 
@@ -24,7 +23,7 @@ test('a credit saved offline survives closing and reopening the app offline', as
   await openCustomer(reopened, 'أم ياسين');
   await expect(heading(reopened)).toHaveText('45,700');
   await tab(reopened, S.nav.stock).click();
-  await expect(reopened.getByRole('checkbox', { name: 'روز' })).toBeVisible();
+  await expect(reopened.locator('.item-button', { hasText: 'روز' })).toHaveAttribute('aria-pressed', 'true');
   const fonts = await reopened.evaluate(async () => {
     await document.fonts.ready;
     return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family);

@@ -39,7 +39,7 @@ The names, prices and balances in the mockup are invented. Use them only as deve
 The owner decided on 26 December 2026 to remove products, prices and quantities: managing them was extra work.
 
 1. **A credit is an amount.** The new-credit screen has no product grid. The owner types the amount and, if he wants, what it was for.
-2. **The stock tab is a reminder.** It lists only what ran out. The owner types a name to add it and ticks it when he has bought it. No price, quantity or minimum.
+2. **The stock tab is a reminder.** It shows about 30 ready names. One tap means it ran out, another tap means it was bought. He types a name only when it is not there, and it stays for the next time. No price, quantity or minimum.
 
 ## 3. Rules that must never break
 
@@ -93,7 +93,7 @@ Build one phase at a time. At the end of each: run all tests, commit, summarise 
 - Customer page: credit, payment, limit, history, undo, WhatsApp reminder through a `wa.me` link that uses the saved phone number when there is one
 - New credit: typed amount, optional note, limit warning
 - Payment: typed amount, quick amounts, `الكل`
-- What ran out: add a name, tick it when bought, put it back, remove it
+- What ran out: ready names to tap, tap again when bought, add or remove a name of his own
 - Daily summary: credit given, payments received, customers near or over the limit, what to buy
 - Export and restore of all data as a file
 - Installable, and fully usable offline after the first load
