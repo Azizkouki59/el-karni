@@ -34,7 +34,7 @@ export function Stock() {
 
   const toggle = (name: string) => {
     const item = known.get(name);
-    void run(() => (item?.bought_at === null ? actions.setBought(db, item.id, true) : actions.addToBuy(db, name)));
+    void run(() => (item?.bought_at === null ? actions.setBought(db, name, true) : actions.addToBuy(db, name)));
   };
   const add = (e: FormEvent) => {
     e.preventDefault();
@@ -64,7 +64,7 @@ export function Stock() {
                 {isMissing && <small>{S.stock.out}</small>}
               </button>
               {item && !isMissing && !COMMON.has(name) && (
-                <button type="button" className="item-remove" aria-label={S.stock.remove(name)} onClick={() => run(() => actions.removeToBuy(db, item.id))}>
+                <button type="button" className="item-remove" aria-label={S.stock.remove(name)} onClick={() => run(() => actions.removeToBuy(db, name))}>
                   <Icon path={ICONS.remove} size={18} />
                 </button>
               )}

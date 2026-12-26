@@ -4,7 +4,9 @@ import * as actions from '../../db/actions';
 import { db } from '../../db/instance';
 import { requestPersistence } from '../../storage-safety';
 import { S } from '../../strings';
-import { ActionBar, TextField } from '../parts';
+import { useAccount } from '../../sync/account';
+import { GoogleButton } from '../AccountCard';
+import { ActionBar, ErrorBox, NoticeBox, TextField } from '../parts';
 import { RestoreButton } from '../RestoreButton';
 import { Screen } from '../Screen';
 import { UpdateNotice } from '../UpdateNotice';
@@ -14,6 +16,9 @@ import { useAction } from '../useAction';
 export function Welcome() {
   const [name, setName] = useState('');
   const { busy, error, run } = useAction();
+  const account = useAccount();
+  // The account may already hold a shop: wait for the answer before creating another.
+  const fetching = account.status === 'signed_in' && (account.sync.kind === 'waiting' || account.sync.kind === 'busy');
   const start = () =>
     run(async () => {
       await actions.setUpShop(db, name.trim());
@@ -26,12 +31,16 @@ export function Welcome() {
       bar={
         <ActionBar
           message={error ?? S.welcome.shopHint} tone={error ? 'red' : 'blue'} buttonTone="blue"
-          button={S.welcome.start} disabled={busy || !name.trim()} onPress={start}
+          button={S.welcome.start} disabled={busy || fetching || !name.trim()} onPress={start}
         />
       }
     >
       <UpdateNotice />
+      {fetching && <NoticeBox notice={{ text: S.welcome.fetching }} />}
+      {account.status === 'signed_in' && account.sync.kind === 'no_shop' && <NoticeBox notice={{ text: S.welcome.signedIn(account.email) }} />}
+      {account.status === 'signed_in' && account.sync.kind === 'problem' && <ErrorBox text={S.account.failed} />}
       <TextField label={S.welcome.shopName} value={name} onChange={setName} autoFocus />
+      <GoogleButton label={S.account.haveAccount} />
       <RestoreButton label={S.welcome.haveBackup} />
     </Screen>
   );

@@ -1,7 +1,7 @@
 import { linesTotal } from './ledger';
 import type { Customer, Entry, EntryLine, IsoTime, Product, Shop, StockMove, ToBuy } from './types';
 
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 const BACKUP_FORMAT = 'shop-ledger-backup';
 
 export interface BackupData {
@@ -43,10 +43,18 @@ export function parseBackup(text: string): Backup {
   }
   if (!isRecord(file) || file.format !== BACKUP_FORMAT || !Number.isInteger(file.version)) throw new BackupError('not_a_backup');
   if ((file.version as number) > BACKUP_VERSION) throw new BackupError('newer_version');
-  // Version 1 had no list of things to buy.
-  if (file.version === 1 && isRecord(file.data)) file.data.to_buy = [];
+  if (isRecord(file.data)) completeOldFile(file.data, file.version as number);
   if (!isTime(file.exported_at) || !isData(file.data) || !isCoherent(file.data)) throw new BackupError('damaged');
   return file as unknown as Backup;
+}
+
+/** Adds what files from earlier versions did not have yet. */
+function completeOldFile(data: Unknown, version: number): void {
+  if (version < 2) data.to_buy = [];
+  if (version >= 3) return;
+  const rows = (table: unknown) => (Array.isArray(table) ? table.filter(isRecord) : []);
+  for (const shop of rows(data.shop)) shop.updated_at = shop.created_at;
+  for (const item of rows(data.to_buy)) Object.assign(item, { updated_at: item.bought_at ?? item.created_at, removed: false });
 }
 
 type Unknown = Record<string, unknown>;
@@ -66,7 +74,7 @@ const isLine = (l: Unknown) =>
     ? isText(l.product_id) && isText(l.name) && isPositive(l.qty) && isPositive(l.unit_price_millimes)
     : l.kind === 'free' && isTextOrNull(l.label) && isPositive(l.amount_millimes);
 
-const isShop = (s: Unknown) => isText(s.id) && isText(s.name) && isTime(s.created_at);
+const isShop = (s: Unknown) => isText(s.id) && isText(s.name) && isTime(s.created_at) && isTime(s.updated_at);
 const isCustomer = (c: Unknown) =>
   isText(c.id) && isText(c.shop_id) && isText(c.name) && isTextOrNull(c.phone) && isCount(c.limit_millimes) &&
   isBool(c.archived) && isTime(c.created_at) && isTime(c.updated_at);
@@ -74,7 +82,8 @@ const isEntry = (e: Unknown) =>
   isText(e.id) && isText(e.shop_id) && isText(e.customer_id) && isOneOf('credit', 'payment', 'opening', 'reversal')(e.type) &&
   isInt(e.amount_millimes) && isListOf(isLine)(e.lines) && isBool(e.over_limit) && isTextOrNull(e.reverses_entry_id) && isTime(e.created_at);
 const isToBuy = (t: Unknown) =>
-  isText(t.id) && isText(t.shop_id) && isText(t.name) && (t.bought_at === null || isTime(t.bought_at)) && isTime(t.created_at);
+  isText(t.id) && isText(t.shop_id) && isText(t.name) && (t.bought_at === null || isTime(t.bought_at)) &&
+  isBool(t.removed) && isTime(t.created_at) && isTime(t.updated_at);
 const isProduct = (p: Unknown) =>
   isText(p.id) && isText(p.shop_id) && isText(p.name) && isOneOf('carton', 'bottle', 'bag', 'can', 'egg', 'glass')(p.icon) &&
   isPositive(p.price_millimes) && isCount(p.min_qty) && isBool(p.needs_count) && isBool(p.archived) &&

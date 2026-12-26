@@ -129,20 +129,21 @@ describe('things that ran out', () => {
   it('go on the list, are ticked when bought, and come back', async () => {
     await actions.addToBuy(db, 'حليب');
     expect(await list()).toEqual([['حليب', false]]);
-    const [milk] = await db.to_buy.toArray();
-    await actions.setBought(db, milk!.id, true);
+    await actions.setBought(db, 'حليب', true);
     expect(await list()).toEqual([['حليب', true]]);
-    await actions.setBought(db, milk!.id, false);
+    await actions.setBought(db, 'حليب', false);
     expect(await list()).toEqual([['حليب', false]]);
-    await actions.removeToBuy(db, milk!.id);
-    expect(await list()).toEqual([]);
+    await actions.removeToBuy(db, 'حليب');
+    // The record stays, so that the owner's other phones learn that it was removed.
+    expect(await db.to_buy.toArray()).toMatchObject([{ name: 'حليب', removed: true }]);
+    await actions.addToBuy(db, 'حليب');
+    expect(await db.to_buy.toArray()).toMatchObject([{ name: 'حليب', removed: false, bought_at: null }]);
   });
 
   it('are never listed twice: the same name comes back from the bought ones', async () => {
     await actions.addToBuy(db, 'حليب');
     await actions.addToBuy(db, 'حليب');
-    const [milk] = await db.to_buy.toArray();
-    await actions.setBought(db, milk!.id, true);
+    await actions.setBought(db, 'حليب', true);
     await actions.addToBuy(db, 'حليب');
     expect(await list()).toEqual([['حليب', false]]);
   });
@@ -170,6 +171,28 @@ describe('a phone that used the first version', () => {
     expect((await updated.entry.get('e'))?.lines).toEqual([line]);
     await actions.undoEntry(updated, 'e');
     expect(balanceOf(await updated.entry.toArray())).toBe(0);
+    await updated.delete();
+  });
+
+  it('also from the second version: edits get their dates', async () => {
+    const name = `second-${count}`;
+    const old = new Dexie(name);
+    old.version(2).stores({
+      shop: 'id', customer: 'id', entry: 'id, customer_id, created_at, &reverses_entry_id',
+      product: 'id', stock_move: 'id, product_id, entry_id', meta: 'key', to_buy: 'id',
+    });
+    const at = '2026-12-26T10:00:00.000Z';
+    const later = '2026-12-26T11:00:00.000Z';
+    await old.table('shop').add({ id: 's', name: 'عطرية', created_at: at });
+    await old.table('to_buy').bulkAdd([
+      { id: '1', shop_id: 's', name: 'حليب', bought_at: null, created_at: at },
+      { id: '2', shop_id: 's', name: 'سكّر', bought_at: later, created_at: at },
+    ]);
+    old.close();
+
+    const updated = new ShopDb(name);
+    expect(await updated.shop.toArray()).toEqual([{ id: 's', name: 'عطرية', created_at: at, updated_at: at }]);
+    expect((await updated.to_buy.toArray()).map((t) => [t.updated_at, t.removed])).toEqual([[at, false], [later, false]]);
     await updated.delete();
   });
 });

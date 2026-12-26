@@ -8,6 +8,7 @@ export interface Shop {
   id: string;
   name: string;
   created_at: IsoTime;
+  updated_at: IsoTime;
 }
 
 export interface Customer {
@@ -64,7 +65,10 @@ export interface ToBuy {
   name: string;
   /** null while it is still missing. Bought items stay, to be marked again with one tap. */
   bought_at: IsoTime | null;
+  /** Taken off the list by the owner. Kept, so that other phones learn of it. */
+  removed: boolean;
   created_at: IsoTime;
+  updated_at: IsoTime;
 }
 
 // The first version tracked products, prices and quantities. Nothing writes these records
