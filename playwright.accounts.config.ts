@@ -11,6 +11,8 @@ const env = {
 export default defineConfig({
   ...base,
   testDir: 'tests/e2e-accounts',
+  // Its own folder, so that both browser suites can run at the same time.
+  outputDir: 'test-results-accounts',
   use: { ...base.use, baseURL: `http://localhost:${PORT}` },
   webServer: {
     command: `npx vite build --outDir dist-accounts && npx vite preview --outDir dist-accounts --port ${PORT} --strictPort`,
