@@ -9,6 +9,7 @@ export async function exportBackup(db: ShopDb): Promise<Backup> {
         shop: await db.shop.toArray(),
         customer: await db.customer.toArray(),
         entry: await db.entry.toArray(),
+        to_buy: await db.to_buy.toArray(),
         product: await db.product.toArray(),
         stock_move: await db.stock_move.toArray(),
       },
@@ -22,6 +23,7 @@ export async function restoreBackup(db: ShopDb, { data }: Backup): Promise<void>
   await db.replaceAll(async () => {
     await db.shop.bulkAdd(data.shop);
     await db.customer.bulkAdd(data.customer);
+    await db.to_buy.bulkAdd(data.to_buy);
     await db.product.bulkAdd(data.product);
     await db.entry.bulkAdd(data.entry);
     await db.stock_move.bulkAdd(data.stock_move);

@@ -1,127 +1,70 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as actions from '../../src/db/actions';
 import { ShopDb } from '../../src/db/db';
 import { balanceOf, LedgerError } from '../../src/domain/ledger';
-import { stockOf } from '../../src/domain/stock';
 
 let db: ShopDb;
 let count = 0;
 
 beforeEach(async () => {
   db = new ShopDb(`test-${++count}`);
-  await actions.setUpShop(db, {
-    name: 'عطرية',
-    products: [
-      { name: 'حليب', icon: 'carton', price_millimes: 1350, min_qty: 12, qty: 24 },
-      { name: 'قهوة', icon: 'bag', price_millimes: 4500, min_qty: 5, qty: 4 },
-      { name: 'هريسة', icon: 'can', price_millimes: 1900, min_qty: 5, qty: 0 },
-      { name: 'روز', icon: 'bag', price_millimes: 3000, min_qty: 5, qty: null },
-    ],
-  });
+  await actions.setUpShop(db, 'عطرية');
 });
 afterEach(() => db.delete());
 
-const productId = async (name: string) => (await db.product.toArray()).find((p) => p.name === name)!.id;
-const qty = async (name: string) => stockOf(await db.stock_move.toArray()).get(await productId(name)) ?? 0;
 const balance = async (id: string) => balanceOf(await db.entry.where({ customer_id: id }).toArray());
 const customer = (opening: number | null = null, limit = 80000) =>
   actions.addCustomer(db, { name: 'سي منير', phone: null, limit_millimes: limit, opening_millimes: opening });
 async function refusal(action: Promise<unknown>): Promise<string> {
   return action.then(() => 'accepted', (e: unknown) => (e instanceof LedgerError ? e.code : `unexpected: ${String(e)}`));
 }
-const credit = async (customer_id: string, name: string, n: number, over: Partial<actions.CreditInput> = {}) =>
-  actions.recordCredit(db, {
-    entry_id: crypto.randomUUID(), customer_id, products: [{ product_id: await productId(name), qty: n }], free: [], overLimitAccepted: false, ...over,
-  });
-
-describe('set up', () => {
-  it('counts given quantities and asks to count the others', async () => {
-    expect(await qty('حليب')).toBe(24);
-    const rice = await db.product.get(await productId('روز'));
-    expect(rice?.needs_count).toBe(true);
-    expect((await db.product.get(await productId('هريسة')))?.needs_count).toBe(false);
-  });
-});
+const credit = (customer_id: string, amount_millimes: number, over: Partial<actions.CreditInput> = {}) =>
+  actions.recordCredit(db, { entry_id: crypto.randomUUID(), customer_id, amount_millimes, label: null, overLimitAccepted: false, ...over });
 
 describe('credit', () => {
-  it('stock 24, credit of 2, then undo: 22 then 24, balance back (spec section 7)', async () => {
+  it('credit of 2,700, then undo: the balance is back to its start (spec section 7)', async () => {
     const id = await customer(43000);
-    const entry = await credit(id, 'حليب', 2);
-    expect(await qty('حليب')).toBe(22);
+    const entry = await credit(id, 2700, { label: 'حليب' });
     expect(await balance(id)).toBe(45700);
     await actions.undoEntry(db, entry.id);
-    expect(await qty('حليب')).toBe(24);
     expect(await balance(id)).toBe(43000);
     expect(await db.entry.count()).toBe(3);
   });
 
-  it('stock 0, credit of 1: saved, stock 0, flagged (spec section 7)', async () => {
-    const id = await customer();
-    const entry = await credit(id, 'هريسة', 1);
-    expect(await balance(id)).toBe(1900);
-    expect(await qty('هريسة')).toBe(0);
-    expect((await db.product.get(await productId('هريسة')))?.needs_count).toBe(true);
-    await actions.undoEntry(db, entry.id);
-    expect(await qty('هريسة')).toBe(0);
-  });
-
-  it('a failure half way saves neither the entry nor the stock', async () => {
-    const id = await customer();
-    const fail = () => { throw new Error('disk full'); };
-    db.stock_move.hook('creating', fail);
-    await expect(credit(id, 'حليب', 2)).rejects.toThrow();
-    db.stock_move.hook('creating').unsubscribe(fail);
-    expect(await db.entry.count()).toBe(0);
-    expect(await qty('حليب')).toBe(24);
+  it('keeps the amount and what it was for', async () => {
+    const entry = await credit(await customer(), 700, { label: 'خبز' });
+    expect(entry.lines).toEqual([{ kind: 'free', label: 'خبز', amount_millimes: 700 }]);
   });
 
   it('a double tap saves one entry', async () => {
     const id = await customer();
     const entry_id = crypto.randomUUID();
-    await Promise.all([credit(id, 'حليب', 2, { entry_id }), credit(id, 'حليب', 2, { entry_id })]);
+    await Promise.all([credit(id, 2700, { entry_id }), credit(id, 2700, { entry_id })]);
     expect(await db.entry.count()).toBe(1);
-    expect(await qty('حليب')).toBe(22);
   });
 
-  it('above the limit is refused until accepted, and the override is saved', async () => {
+  it('above the limit is refused until accepted, and the override is saved (spec section 7)', async () => {
     const id = await customer(74500);
-    const products = [{ product_id: await productId('حليب'), qty: 2 }, { product_id: await productId('قهوة'), qty: 1 }];
-    const input = { entry_id: crypto.randomUUID(), customer_id: id, products, free: [], overLimitAccepted: false };
-    expect(await refusal(actions.recordCredit(db, input))).toBe('over_limit');
-    expect(await qty('حليب')).toBe(24);
-    const entry = await actions.recordCredit(db, { ...input, overLimitAccepted: true });
-    expect(entry).toMatchObject({ over_limit: true, amount_millimes: 7200 });
+    expect(await refusal(credit(id, 7200))).toBe('over_limit');
+    expect(await balance(id)).toBe(74500);
+    expect(await credit(id, 7200, { overLimitAccepted: true })).toMatchObject({ over_limit: true, amount_millimes: 7200 });
     expect(await balance(id)).toBe(81700);
   });
 
-  it('old entries keep 1,350 when the price becomes 1,500 (spec section 7)', async () => {
-    const id = await customer();
-    const old = await credit(id, 'حليب', 1);
-    const milk = (await db.product.get(await productId('حليب')))!;
-    await actions.updateProduct(db, milk.id, { name: 'حليب', icon: milk.icon, price_millimes: 1500, min_qty: 12 });
-    const recent = await credit(id, 'حليب', 1);
-    expect((await db.entry.get(old.id))?.lines[0]).toMatchObject({ unit_price_millimes: 1350 });
-    expect(recent.amount_millimes).toBe(1500);
-    expect(await balance(id)).toBe(2850);
-  });
-
-  it('takes a free amount with products', async () => {
-    const id = await customer();
-    const entry = await credit(id, 'حليب', 1, { free: [{ label: 'خبز', amount_millimes: 250 }, { label: null, amount_millimes: 100 }] });
-    expect(entry.amount_millimes).toBe(1700);
-    expect(entry.lines).toHaveLength(3);
+  it.each([0, -500, 0.5])('refuses the amount %s', async (amount) => {
+    expect(await refusal(credit(await customer(), amount))).toBe('invalid_amount');
+    expect(await db.entry.count()).toBe(0);
   });
 });
 
 describe('the ledger is append-only', () => {
-  it('the database itself refuses to edit or delete an entry or a stock move', async () => {
+  it('the database itself refuses to edit or delete an entry', async () => {
     const id = await customer(43000);
     const [entry] = await db.entry.toArray();
-    const [move] = await db.stock_move.toArray();
     await expect(db.entry.update(entry!.id, { amount_millimes: 1 })).rejects.toThrow();
     await expect(db.entry.delete(entry!.id)).rejects.toThrow();
-    await expect(db.stock_move.update(move!.id, { delta: 99 })).rejects.toThrow();
     await expect(db.entry.clear()).rejects.toThrow();
     expect(await balance(id)).toBe(43000);
   });
@@ -148,10 +91,10 @@ describe('payment', () => {
 describe('undo', () => {
   it('works once, even when tapped twice', async () => {
     const id = await customer();
-    const entry = await credit(id, 'حليب', 2);
+    const entry = await credit(id, 2700);
     const results = await Promise.all([refusal(actions.undoEntry(db, entry.id)), refusal(actions.undoEntry(db, entry.id))]);
     expect(results.sort()).toEqual(['accepted', 'already_reversed']);
-    expect(await qty('حليب')).toBe(24);
+    expect(await balance(id)).toBe(0);
   });
 
   it('of a wrong old balance allows a corrected one', async () => {
@@ -180,20 +123,53 @@ describe('customers', () => {
   });
 });
 
-describe('stock', () => {
-  it('restocks, corrects a count and clears the flag', async () => {
-    const id = await productId('روز');
-    await actions.restock(db, id, 10);
-    expect(await qty('روز')).toBe(10);
-    await actions.setCount(db, id, 7);
-    expect(await qty('روز')).toBe(7);
-    expect((await db.product.get(id))?.needs_count).toBe(false);
-    expect((await db.stock_move.where({ product_id: id }).toArray()).map((m) => m.reason).sort()).toEqual(['adjust', 'restock']);
+describe('things that ran out', () => {
+  const list = async () => (await db.to_buy.toArray()).map((t) => [t.name, t.bought_at !== null]);
+
+  it('go on the list, are ticked when bought, and come back', async () => {
+    await actions.addToBuy(db, 'حليب');
+    expect(await list()).toEqual([['حليب', false]]);
+    const [milk] = await db.to_buy.toArray();
+    await actions.setBought(db, milk!.id, true);
+    expect(await list()).toEqual([['حليب', true]]);
+    await actions.setBought(db, milk!.id, false);
+    expect(await list()).toEqual([['حليب', false]]);
+    await actions.removeToBuy(db, milk!.id);
+    expect(await list()).toEqual([]);
   });
 
-  it('a minus tap never goes below 0', async () => {
-    const id = await productId('هريسة');
-    await actions.takeOne(db, id);
-    expect(await qty('هريسة')).toBe(0);
+  it('are never listed twice: the same name comes back from the bought ones', async () => {
+    await actions.addToBuy(db, 'حليب');
+    await actions.addToBuy(db, 'حليب');
+    const [milk] = await db.to_buy.toArray();
+    await actions.setBought(db, milk!.id, true);
+    await actions.addToBuy(db, 'حليب');
+    expect(await list()).toEqual([['حليب', false]]);
+  });
+});
+
+describe('a phone that used the first version', () => {
+  it('keeps every record after the update', async () => {
+    const name = `old-${count}`;
+    const old = new Dexie(name);
+    old.version(1).stores({
+      shop: 'id', customer: 'id', entry: 'id, customer_id, created_at, &reverses_entry_id',
+      product: 'id', stock_move: 'id, product_id, entry_id', meta: 'key',
+    });
+    const at = '2026-12-26T10:00:00.000Z';
+    const line = { kind: 'product', product_id: 'milk', name: 'حليب', qty: 2, unit_price_millimes: 1350 };
+    await old.table('shop').add({ id: 's', name: 'عطرية', created_at: at });
+    await old.table('customer').add({ id: 'c', shop_id: 's', name: 'سناء', phone: null, limit_millimes: 80000, archived: false, created_at: at, updated_at: at });
+    await old.table('entry').add({ id: 'e', shop_id: 's', customer_id: 'c', type: 'credit', amount_millimes: 2700, lines: [line], over_limit: false, reverses_entry_id: null, created_at: at });
+    await old.table('product').add({ id: 'milk', shop_id: 's', name: 'حليب' });
+    await old.table('stock_move').add({ id: 'm', shop_id: 's', product_id: 'milk', delta: -2, entry_id: 'e' });
+    old.close();
+
+    const updated = new ShopDb(name);
+    expect(await Promise.all(updated.dataTables.map((t) => t.count()))).toEqual([1, 1, 1, 0, 1, 1]);
+    expect((await updated.entry.get('e'))?.lines).toEqual([line]);
+    await actions.undoEntry(updated, 'e');
+    expect(balanceOf(await updated.entry.toArray())).toBe(0);
+    await updated.delete();
   });
 });

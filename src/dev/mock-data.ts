@@ -1,9 +1,10 @@
 import { type Backup, buildBackup } from '../domain/backup';
-import type { Customer, Entry, EntryLine, IconKey, Product, StockMove } from '../domain/types';
+import type { Customer, Entry, EntryLine, IconKey, Product, StockMove, ToBuy } from '../domain/types';
 
 /**
- * The invented shop of the design mockup, for development and tests only. It is
- * loaded only behind import.meta.env.DEV, so a production build does not contain it.
+ * The invented shop of the design mockup, for development and tests only. Its
+ * entries have products with prices, as saved by the first version of the app.
+ * It is loaded only behind import.meta.env.DEV, so a production build does not contain it.
  */
 
 const PRODUCTS: [id: string, name: string, price: number, qty: number, min: number, icon: IconKey][] = [
@@ -53,5 +54,6 @@ export function mockBackup(now: Date): Backup {
       };
     }),
   );
-  return buildBackup({ shop: [{ id: shop_id, name: 'عطرية عم صالح', created_at: start }], customer, entry, product, stock_move }, now.toISOString());
+  const to_buy: ToBuy[] = ['هريسة', 'قهوة', 'طماطم'].map((name, i) => ({ id: `buy-${i}`, shop_id, name, bought_at: null, created_at: at(1, 10 - i) }));
+  return buildBackup({ shop: [{ id: shop_id, name: 'عطرية عم صالح', created_at: start }], customer, entry, to_buy, product, stock_move }, now.toISOString());
 }

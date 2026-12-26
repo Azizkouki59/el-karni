@@ -105,7 +105,7 @@ function EditForm({ customer, entries }: NonNullable<ReturnType<typeof useCustom
           <AmountField label={S.customerForm.opening} value={opening} onChange={setOpening} askAbove={ASK_ABOVE.debt} />
           <button
             type="button" className="button" disabled={busy || !openingAmount}
-            onClick={() => run(async () => { await actions.addOpening(db, { customer_id: customer.id, amount_millimes: openingAmount! }); goBack({ text: S.entry.freeCreditSaved }); })}
+            onClick={() => run(async () => { await actions.addOpening(db, { customer_id: customer.id, amount_millimes: openingAmount! }); goBack({ text: S.entry.creditSaved }); })}
           >
             {S.customerForm.openingAdd}
           </button>

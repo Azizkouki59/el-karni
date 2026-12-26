@@ -62,10 +62,10 @@ export function TextField(props: {
 
 /**
  * From this number up, an amount typed without a comma is probably in millimes, so
- * the owner is asked. Debts and payments of 100 to 999 dinars are plausible; a single
- * item at that price is not.
+ * the owner is asked. Debts and payments of 100 to 999 dinars are plausible; one
+ * grocery credit of that size is not.
  */
-export const ASK_ABOVE = { debt: 1000, item: 100 } as const;
+export const ASK_ABOVE = { debt: 1000, credit: 100 } as const;
 type AskAbove = (typeof ASK_ABOVE)[keyof typeof ASK_ABOVE];
 
 /** The typed amount, or null while it is empty, wrong or could be read two ways. */

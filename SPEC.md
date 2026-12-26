@@ -2,9 +2,9 @@
 
 ## 1. The product
 
-A phone app for the Tunisian neighbourhood grocer (3attar). It replaces the paper credit notebook ("karni") and tracks the few products that matter most.
+A phone app for the Tunisian neighbourhood grocer (3attar). It replaces the paper credit notebook ("karni") and reminds the owner of what ran out.
 
-- **Shop owner app (paid):** customer credit, payments, credit limits, stock of about 30 key products, a daily summary.
+- **Shop owner app (paid):** customer credit, payments, credit limits, a list of what ran out, a daily summary.
 - **Customer view (always free):** the customer opens a link and sees what they owe and why. Read-only.
 
 One promise drives every decision: *the shopkeeper records a credit in under 5 seconds, with a customer waiting in front of him.*
@@ -34,10 +34,12 @@ Visual tokens, to define once as CSS variables:
 
 The names, prices and balances in the mockup are invented. Use them only as development seed data, never in a production build.
 
-### Two deliberate changes from the mockup
+### Deliberate changes from the mockup
 
-1. **Free-amount credit.** Only about 30 products are tracked, but customers buy anything. The new-credit screen needs a `حاجة أخرى` tile that adds an amount with an optional label. It can be combined with products.
-2. **Out-of-stock products stay tappable.** In the mockup they are disabled. In a real shop the owner may be holding the item while the app says 0. Let him record it, keep stock at 0 instead of going negative, and mark that product `ثبّت العدد`.
+The owner decided on 26 December 2026 to remove products, prices and quantities: managing them was extra work.
+
+1. **A credit is an amount.** The new-credit screen has no product grid. The owner types the amount and, if he wants, what it was for.
+2. **The stock tab is a reminder.** It lists only what ran out. The owner types a name to add it and ticks it when he has bought it. No price, quantity or minimum.
 
 ## 3. Rules that must never break
 
@@ -47,9 +49,8 @@ The names, prices and balances in the mockup are invented. Use them only as deve
 
 **The credit ledger**
 - It is append-only. A balance is always the sum of its entries, never a stored number that is edited.
-- An entry is never edited or deleted. A mistake is corrected by a reversing entry that points to the original. Offer `رجّع` (undo) right after each entry; it creates that reversal and restores the stock.
-- Each entry saves the product name, quantity and unit price at that moment. Changing a price later must not change history.
-- Recording a credit and reducing stock is one transaction: both happen or neither does.
+- An entry is never edited or deleted. A mistake is corrected by a reversing entry that points to the original. Offer `رجّع` (undo) right after each entry; it creates that reversal.
+- Each entry saves its amount and the owner's note. Entries from the first version also hold product names, quantities and prices, and must still show them.
 - A payment cannot exceed the balance.
 
 **The credit limit**
@@ -76,10 +77,10 @@ Target: a cheap Android phone, 360 px wide, in Chrome. The interface is `dir="rt
 - `shop`: id, name, created_at
 - `customer`: id, shop_id, name, phone (optional), limit_millimes, archived
 - `entry`: id, shop_id, customer_id, type (`credit` | `payment` | `opening` | `reversal`), amount_millimes (signed), lines, over_limit, reverses_entry_id, created_at
-- `product`: id, shop_id, name, icon, price_millimes, min_qty, needs_count, archived
-- `stock_move`: id, product_id, delta, reason (`credit` | `restock` | `adjust` | `reversal`), entry_id, created_at
+- `to_buy`: id, shop_id, name, bought_at (empty while it is missing), created_at
+- `product` and `stock_move`: from the first version. Nothing writes them any more. They are kept, and included in backups, so that no phone loses data.
 
-Generate UUIDs on the phone so that records can be created offline. Stock is the sum of its moves.
+Generate UUIDs on the phone so that records can be created offline.
 
 ## 6. Phases
 
@@ -87,13 +88,13 @@ Build one phase at a time. At the end of each: run all tests, commit, summarise 
 
 ### Phase 1: the shop app on one phone, no server
 
-- First run: shop name, then a starter list of common products, already chosen with starting prices, that the owner can edit
+- First run: shop name only
 - Credit list with search, new customer, opening balance from the old paper notebook
 - Customer page: credit, payment, limit, history, undo, WhatsApp reminder through a `wa.me` link that uses the saved phone number when there is one
-- New credit: product grid, `حاجة أخرى`, limit warning
+- New credit: typed amount, optional note, limit warning
 - Payment: typed amount, quick amounts, `الكل`
-- Stock: add, edit and archive products, change price and minimum, restock, adjust
-- Daily summary: credit given, payments received, customers near or over the limit, products to buy
+- What ran out: add a name, tick it when bought, put it back, remove it
+- Daily summary: credit given, payments received, customers near or over the limit, what to buy
 - Export and restore of all data as a file
 - Installable, and fully usable offline after the first load
 
@@ -115,8 +116,8 @@ Done when a real shopkeeper could use it for a week on his own phone.
 
 ### Phase 4: the paid plan
 
-- Credit stays free. Stock and the shopping list are paid after a 60-day trial.
-- When the trial ends, stock is locked but never deleted, and export still works.
+- Credit stays free. The list of what ran out is paid after a 60-day trial. To be reviewed before this phase, now that stock is gone.
+- When the trial ends, the list is locked but never deleted, and export still works.
 - Payment is collected by hand at first: an admin activates a shop until a given date. No online payment yet.
 
 ### Not in scope
@@ -132,13 +133,12 @@ These values were worked out by hand. Write them as literals; do not compute the
 | Entries 48,300 + 10,600 − 20,000 + 4,100 | Balance 43,000 |
 | Balance 43,000, limit 100 | 57,000 remaining, normal |
 | Balance 74,500, limit 80 | Near the limit |
-| Same customer takes 2 × 1,350 and 1 × 4,500 | Adds 7,200, balance 81,700, over by 1,700 |
+| Same customer takes 7,200 | Balance 81,700, over by 1,700 |
 | Balance 80,000, limit 80 | Near the limit, not over |
-| Stock 24, credit of 2, then undo | 22, then 24; balance back to its start |
-| Stock 0, credit of 1 | Entry saved, stock 0, product flagged for counting |
-| Price goes from 1,350 to 1,500 | Old entries still show 1,350 |
+| Balance 43,000, credit of 2,700, then undo | 45,700, then 43,000 |
+| Old entry of 2 × 1,350 after the update | Still shows 2 × 1,350 |
 | Payment above the balance | Refused, nothing saved |
-| Credit saved while offline, app closed and reopened | Entry and stock are both there |
+| Credit saved while offline, app closed and reopened | The entry is there |
 
 ## 8. Privacy
 

@@ -8,7 +8,6 @@ export type Route =
   | { screen: 'new-customer' }
   | { screen: 'edit-customer'; id: string }
   | { screen: 'stock' }
-  | { screen: 'product'; id: string | null }
   | { screen: 'today' }
   | { screen: 'settings' };
 

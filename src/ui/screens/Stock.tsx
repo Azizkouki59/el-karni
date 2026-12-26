@@ -1,79 +1,68 @@
-import { useRef, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import * as actions from '../../db/actions';
 import { db } from '../../db/instance';
-import { stockLevel, type StockStatus, stockStatus } from '../../domain/stock';
-import { productsToBuy } from '../../domain/summary';
-import type { Product } from '../../domain/types';
 import { S } from '../../strings';
-import { useStock } from '../data';
-import { Icon, PRODUCT_ICONS } from '../icons';
-import { open } from '../navigation';
-import { ErrorBox } from '../parts';
+import { useToBuy } from '../data';
+import { Icon, ICONS } from '../icons';
+import { ErrorBox, TextField } from '../parts';
 import { Screen } from '../Screen';
 import { UpdateNotice } from '../UpdateNotice';
 import { useAction } from '../useAction';
 
-const RANK: Record<StockStatus, number> = { needs_count: 0, out: 1, low: 2, ok: 3 };
-
+/** The owner's reminder of what ran out. No prices and no quantities. */
 export function Stock() {
-  const data = useStock();
-  const order = useRef<Map<string, number> | null>(null);
-  const [showArchived, setShowArchived] = useState(false);
+  const items = useToBuy();
+  const [name, setName] = useState('');
   const { error, run } = useAction();
-  if (!data) return null;
+  if (!items) return null;
 
-  const { products, stock } = data;
-  const active = products.filter((p) => !p.archived);
-  const archived = products.filter((p) => p.archived);
-  const statusOf = (p: Product) => stockStatus(p, stockLevel(stock, p.id));
-  // The order is fixed when the screen opens. If rows moved while the owner taps + or −,
-  // the next tap would land on another product.
-  order.current ??= new Map([...active].sort((a, b) => RANK[statusOf(a)] - RANK[statusOf(b)]).map((p, i) => [p.id, i]));
-  const position = (p: Product) => order.current?.get(p.id) ?? Infinity;
-  const sorted = [...active].sort((a, b) => (position(a) === position(b) ? 0 : position(a) - position(b)));
+  const { missing, bought } = items;
+  const add = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    void run(async () => {
+      await actions.addToBuy(db, name.trim());
+      setName('');
+    });
+  };
 
   return (
     <Screen
       tab="stock" keepScroll="stock"
-      head={{ top: S.nav.stock, big: String(productsToBuy(products, stock).length), unit: S.stock.toRefill, sub: S.stock.of(active.length) }}
+      head={{ top: S.nav.stock, big: String(missing.length), unit: S.stock.ranOut(missing.length), sub: S.stock.sub }}
     >
       <UpdateNotice />
       <ErrorBox text={error} />
-      {sorted.length > 0 && (
-        <div className="card">
-          {sorted.map((p) => {
-            const { qty } = stockLevel(stock, p.id);
-            const status = statusOf(p);
-            return (
-              <div key={p.id} className={`stock-row is-${status}`}>
-                <button type="button" className="stock-open" onClick={() => open({ screen: 'product', id: p.id })}>
-                  <span className="stock-icon"><Icon path={PRODUCT_ICONS[p.icon]} size={28} stroke={1.8} /></span>
-                  <span>
-                    <span className="name">{p.name}</span>
-                    <span className="status">{S.stock.status[status]}</span>
-                  </span>
+      <form className="inline-form" onSubmit={add}>
+        <TextField label={S.stock.what} value={name} onChange={setName} />
+        <button type="submit" className="button solid" disabled={!name.trim()}>{S.stock.add}</button>
+      </form>
+      <div className="card">
+        {missing.map((item) => (
+          <label key={item.id} className="check-row">
+            <input type="checkbox" checked={false} onChange={() => run(() => actions.setBought(db, item.id, true))} />
+            <span>{item.name}</span>
+          </label>
+        ))}
+        {missing.length === 0 && <div className="empty">{S.stock.empty}</div>}
+      </div>
+      {bought.length > 0 && (
+        <>
+          <h2>{S.stock.bought}</h2>
+          <div className="card">
+            {bought.map((item) => (
+              <div key={item.id} className="check-row done">
+                <label>
+                  <input type="checkbox" checked onChange={() => run(() => actions.setBought(db, item.id, false))} />
+                  <span>{item.name}</span>
+                </label>
+                <button type="button" aria-label={S.stock.remove(item.name)} onClick={() => run(() => actions.removeToBuy(db, item.id))}>
+                  <Icon path={ICONS.remove} />
                 </button>
-                <button type="button" className="step small" aria-label={S.stock.minus(p.name)} disabled={qty <= 0} onClick={() => run(() => actions.takeOne(db, p.id))}>−</button>
-                <span className="qty">{qty}</span>
-                <button type="button" className="step small" aria-label={S.stock.plus(p.name)} onClick={() => run(() => actions.restock(db, p.id, 1))}>+</button>
               </div>
-            );
-          })}
-        </div>
-      )}
-      <button type="button" className="button" onClick={() => open({ screen: 'product', id: null })}>{S.stock.add}</button>
-      {archived.length > 0 && (
-        <button type="button" className="link" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>{S.stock.archived(archived.length)}</button>
-      )}
-      {showArchived && archived.length > 0 && (
-        <div className="card">
-          {archived.map((p) => (
-            <div key={p.id} className="simple-row">
-              <span>{p.name}</span>
-              <button type="button" className="link" onClick={() => run(() => actions.setProductArchived(db, p.id, false))}>{S.stock.unarchive}</button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </>
       )}
     </Screen>
   );

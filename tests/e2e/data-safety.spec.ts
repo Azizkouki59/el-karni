@@ -4,18 +4,19 @@ import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { S } from '../../src/strings';
-import { button, heading, openCustomer, openMockShop, stockRow, tab, tile, waitForOffline } from './helpers';
+import { button, giveCredit, heading, openCustomer, openMockShop, tab, waitForOffline } from './helpers';
 
 test('a credit saved offline survives closing and reopening the app offline', async ({ page, context }) => {
   await openMockShop(page);
   await waitForOffline(page);
   await context.setOffline(true);
   await openCustomer(page, 'أم ياسين');
-  await button(page, S.customer.credit).click();
-  await tile(page, 'حليب').click();
-  await tile(page, 'حليب').click();
-  await button(page, S.credit.save).click();
+  await giveCredit(page, '2,7');
   await expect(heading(page)).toHaveText('45,700');
+  await tab(page, S.nav.stock).click();
+  await page.getByLabel(S.stock.what).fill('روز');
+  await button(page, S.stock.add).click();
+  await expect(heading(page)).toHaveText('4');
   await page.close();
 
   const reopened = await context.newPage();
@@ -23,7 +24,7 @@ test('a credit saved offline survives closing and reopening the app offline', as
   await openCustomer(reopened, 'أم ياسين');
   await expect(heading(reopened)).toHaveText('45,700');
   await tab(reopened, S.nav.stock).click();
-  await expect(stockRow(reopened, 'حليب').locator('.qty')).toHaveText('22');
+  await expect(reopened.getByRole('checkbox', { name: 'روز' })).toBeVisible();
   const fonts = await reopened.evaluate(async () => {
     await document.fonts.ready;
     return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family);
@@ -99,12 +100,12 @@ test.describe('a new version of the app', () => {
     await secondWindow.goto(address);
     await openCustomer(secondWindow, 'أم ياسين');
     await button(secondWindow, S.customer.credit).click();
-    await tile(secondWindow, 'حليب').click();
+    await secondWindow.getByLabel(S.credit.howMuch).fill('1,350');
     await secondWindow.evaluate(() => { (window as { stillHere?: boolean }).stillHere = true; });
 
     await openCustomer(page, 'سي منير');
     await button(page, S.customer.credit).click();
-    await tile(page, 'سكّر').click();
+    await page.getByLabel(S.credit.howMuch).fill('1,4');
     await page.evaluate(() => { (window as { stillHere?: boolean }).stillHere = true; });
 
     version = 2;
@@ -114,7 +115,7 @@ test.describe('a new version of the app', () => {
     });
     await page.waitForFunction(async () => (await navigator.serviceWorker.ready).waiting !== null);
     // The credit being typed is untouched, and nothing on this screen asks to update.
-    await expect(heading(page)).toHaveText('1,400');
+    await expect(page.getByLabel(S.credit.howMuch)).toHaveValue('1,4');
     await expect(page.getByText(S.update.ready)).toHaveCount(0);
     expect(await page.evaluate(() => (window as { stillHere?: boolean }).stillHere)).toBe(true);
     await button(page, S.credit.save).click();

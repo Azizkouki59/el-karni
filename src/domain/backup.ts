@@ -1,13 +1,14 @@
 import { linesTotal } from './ledger';
-import type { Customer, Entry, EntryLine, IsoTime, Product, Shop, StockMove } from './types';
+import type { Customer, Entry, EntryLine, IsoTime, Product, Shop, StockMove, ToBuy } from './types';
 
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 const BACKUP_FORMAT = 'shop-ledger-backup';
 
 export interface BackupData {
   shop: Shop[];
   customer: Customer[];
   entry: Entry[];
+  to_buy: ToBuy[];
   product: Product[];
   stock_move: StockMove[];
 }
@@ -42,6 +43,8 @@ export function parseBackup(text: string): Backup {
   }
   if (!isRecord(file) || file.format !== BACKUP_FORMAT || !Number.isInteger(file.version)) throw new BackupError('not_a_backup');
   if ((file.version as number) > BACKUP_VERSION) throw new BackupError('newer_version');
+  // Version 1 had no list of things to buy.
+  if (file.version === 1 && isRecord(file.data)) file.data.to_buy = [];
   if (!isTime(file.exported_at) || !isData(file.data) || !isCoherent(file.data)) throw new BackupError('damaged');
   return file as unknown as Backup;
 }
@@ -70,6 +73,8 @@ const isCustomer = (c: Unknown) =>
 const isEntry = (e: Unknown) =>
   isText(e.id) && isText(e.shop_id) && isText(e.customer_id) && isOneOf('credit', 'payment', 'opening', 'reversal')(e.type) &&
   isInt(e.amount_millimes) && isListOf(isLine)(e.lines) && isBool(e.over_limit) && isTextOrNull(e.reverses_entry_id) && isTime(e.created_at);
+const isToBuy = (t: Unknown) =>
+  isText(t.id) && isText(t.shop_id) && isText(t.name) && (t.bought_at === null || isTime(t.bought_at)) && isTime(t.created_at);
 const isProduct = (p: Unknown) =>
   isText(p.id) && isText(p.shop_id) && isText(p.name) && isOneOf('carton', 'bottle', 'bag', 'can', 'egg', 'glass')(p.icon) &&
   isPositive(p.price_millimes) && isCount(p.min_qty) && isBool(p.needs_count) && isBool(p.archived) &&
@@ -81,16 +86,16 @@ const isMove = (m: Unknown) =>
 function isData(data: unknown): data is BackupData {
   return (
     isRecord(data) && isListOf(isShop)(data.shop) && isListOf(isCustomer)(data.customer) && isListOf(isEntry)(data.entry) &&
-    isListOf(isProduct)(data.product) && isListOf(isMove)(data.stock_move)
+    isListOf(isToBuy)(data.to_buy) && isListOf(isProduct)(data.product) && isListOf(isMove)(data.stock_move)
   );
 }
 
 /** The records agree with each other and with the rules of the ledger. */
 function isCoherent(data: BackupData): boolean {
-  const { shop, customer, entry, product, stock_move } = data;
+  const { shop, customer, entry, to_buy, product, stock_move } = data;
   if (shop.length !== 1) return false;
   const shopId = shop[0]!.id;
-  const tables = [customer, entry, product, stock_move];
+  const tables = [customer, entry, to_buy, product, stock_move];
   if (!tables.every((rows) => rows.every((row) => row.shop_id === shopId))) return false;
   if (!tables.every((rows) => new Set(rows.map((row) => row.id)).size === rows.length)) return false;
 

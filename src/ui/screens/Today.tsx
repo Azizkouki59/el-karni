@@ -1,12 +1,10 @@
 import { dayRange, formatLongDate } from '../../domain/dates';
 import { formatMoney } from '../../domain/money';
-import { stockLevel, stockStatus } from '../../domain/stock';
-import { dayTotals, productsToBuy } from '../../domain/summary';
+import { dayTotals } from '../../domain/summary';
 import { S } from '../../strings';
 import { viewCustomer } from '../customerView';
-import { useCustomerRows, useEntriesSince, useNow, useStock } from '../data';
-import { Icon, PRODUCT_ICONS } from '../icons';
-import { open } from '../navigation';
+import { useCustomerRows, useEntriesSince, useNow, useToBuy } from '../data';
+import { open, openTab } from '../navigation';
 import { Screen } from '../Screen';
 import { UpdateNotice } from '../UpdateNotice';
 
@@ -14,14 +12,13 @@ export function Today() {
   const now = useNow();
   const entries = useEntriesSince(now);
   const customers = useCustomerRows();
-  const stockData = useStock();
-  if (!entries || !customers || !stockData) return null;
+  const toBuy = useToBuy();
+  if (!entries || !customers || !toBuy) return null;
 
   const { credit, payments } = dayTotals(entries, dayRange(now));
   const risky = customers
     .map(({ customer, balance }) => ({ id: customer.id, view: viewCustomer(customer, balance) }))
     .filter(({ view }) => view.use.status !== 'normal');
-  const toBuy = productsToBuy(stockData.products, stockData.stock);
 
   return (
     <Screen tab="today" keepScroll="today" head={{ top: formatLongDate(now), big: S.today.title, sub: S.today.sub }}>
@@ -42,17 +39,12 @@ export function Today() {
       </div>
       <h2>{S.today.buy}</h2>
       <div className="card">
-        {toBuy.map((p) => {
-          const status = stockStatus(p, stockLevel(stockData.stock, p.id));
-          return (
-            <button key={p.id} type="button" className={`simple-row is-${status}`} onClick={() => open({ screen: 'product', id: p.id })}>
-              <Icon path={PRODUCT_ICONS[p.icon]} size={26} stroke={1.8} />
-              <span>{p.name}</span>
-              <span className="status">{S.stock.status[status]}</span>
-            </button>
-          );
-        })}
-        {toBuy.length === 0 && <div className="empty">{S.today.noBuy}</div>}
+        {toBuy.missing.map((item) => (
+          <button key={item.id} type="button" className="simple-row" onClick={() => openTab({ screen: 'stock' })}>
+            <span>{item.name}</span>
+          </button>
+        ))}
+        {toBuy.missing.length === 0 && <div className="empty">{S.stock.empty}</div>}
       </div>
     </Screen>
   );

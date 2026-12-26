@@ -22,7 +22,7 @@ export interface Customer {
   updated_at: IsoTime;
 }
 
-/** Name and price are copied at the time of the sale, so history never changes. */
+/** Only in entries saved by the first version. */
 export interface ProductLine {
   kind: 'product';
   product_id: string;
@@ -31,7 +31,7 @@ export interface ProductLine {
   unit_price_millimes: Millimes;
 }
 
-/** An amount for something that is not tracked. */
+/** What every new credit is made of: an amount, and what it was for if the owner wrote it. */
 export interface FreeLine {
   kind: 'free';
   label: string | null;
@@ -56,6 +56,19 @@ export interface Entry {
   reverses_entry_id: string | null;
   created_at: IsoTime;
 }
+
+/** Something that ran out, kept so the owner remembers to buy it. */
+export interface ToBuy {
+  id: string;
+  shop_id: string;
+  name: string;
+  /** null while it is still missing. Bought items stay, to be put back with one tap. */
+  bought_at: IsoTime | null;
+  created_at: IsoTime;
+}
+
+// The first version tracked products, prices and quantities. Nothing writes these records
+// any more. They are kept so that no phone loses data and old entries still read well.
 
 export type IconKey = 'carton' | 'bottle' | 'bag' | 'can' | 'egg' | 'glass';
 

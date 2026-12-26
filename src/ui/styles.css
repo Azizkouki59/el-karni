@@ -160,32 +160,17 @@ h2 { font-size: 24px; line-height: 1.3; }
 .entry-details .line { display: flex; justify-content: space-between; gap: 10px; }
 .entry-details .flag { color: var(--red); font-weight: 700; }
 
-/* ---- new credit ---- */
-.tile { position: relative; }
-.tile-button { width: 100%; height: 116px; border: 3px solid #fff; border-radius: 16px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px; }
-.tile-button svg { color: var(--blue); }
-.tile-button .name { font-size: 16px; font-weight: 800; line-height: 1.25; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.tile-button .price { font-size: 14px; color: var(--text-soft); }
-.tile-button .price b { color: var(--red); font-weight: 700; }
-.tile.out .tile-button svg { opacity: 0.45; }
-.tile.other .tile-button { border-style: dashed; border-color: var(--edge); }
-.tile.chosen .tile-button { border: 3px solid var(--blue); background: var(--blue-soft); }
-.tile-count { position: absolute; top: -4px; left: -4px; width: 44px; height: 44px; border: 3px solid var(--background); border-radius: 22px; background: var(--blue); color: #fff; font-weight: 800; font-size: 17px; }
-
-/* ---- stock ---- */
-.stock-row { display: flex; align-items: center; gap: 10px; min-height: 74px; padding: 0 12px; border-bottom: 1px solid var(--line); }
-.stock-open { flex: 1; min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 10px; text-align: start; }
-.stock-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; background: var(--blue-soft); color: var(--blue); }
-.stock-open .name { display: block; font-size: 18px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
-.stock-open .status { font-size: 14px; font-weight: 700; color: var(--blue); }
-.stock-row .qty { min-width: 34px; text-align: center; font-family: var(--title); font-size: 25px; }
-.is-out .stock-icon { background: var(--red-soft); color: var(--red); }
-.is-out .status { color: var(--red); }
-.is-low .stock-icon, .is-needs_count .stock-icon { background: var(--amber-soft); color: var(--amber-text); }
-.is-low .status, .is-needs_count .status { color: var(--amber-text); }
+/* ---- things that ran out ---- */
 .inline-form { display: flex; gap: 10px; align-items: end; }
 .inline-form .field { flex: 1; min-width: 0; }
-.inline-form .button { min-width: 104px; }
+.inline-form .button { height: 58px; min-width: 96px; }
+.check-row, .check-row label { display: flex; align-items: center; gap: 14px; min-height: 60px; cursor: pointer; }
+.check-row { padding: 0 14px; border-bottom: 1px solid var(--line); font-size: 18px; font-weight: 800; }
+.check-row label { flex: 1; min-width: 0; }
+.check-row span { min-width: 0; overflow-wrap: anywhere; }
+.check-row input { flex: none; width: 28px; height: 28px; accent-color: var(--blue); }
+.check-row.done span { font-weight: 400; color: var(--text-soft); text-decoration: line-through; }
+.check-row button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text-soft); }
 
 /* ---- today ---- */
 .total { border-radius: 18px; padding: 14px; font-weight: 700; }
@@ -196,24 +181,6 @@ h2 { font-size: 24px; line-height: 1.3; }
 .simple-row { width: 100%; min-height: 58px; border-bottom: 1px solid var(--line); padding: 0 14px; display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 800; text-align: start; }
 .simple-row > span:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .simple-row svg { color: var(--blue); }
-.simple-row .status { font-size: 15px; }
-.simple-row.is-out .status { color: var(--red); }
-
-/* ---- starter list ---- */
-/* Name on one side, price on the other. The fields' parts sit directly in the row's grid. */
-.pick { display: grid; grid-template-columns: 1fr 116px; align-items: center; gap: 0 10px; padding: 6px 14px; border-bottom: 1px solid var(--line); }
-.pick:last-child { border-bottom: 0; }
-.pick-row { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 18px; font-weight: 800; cursor: pointer; }
-.pick-row input { flex: none; width: 26px; height: 26px; accent-color: var(--blue); }
-.pick-row svg { flex: none; color: var(--blue); }
-.pick-row small { display: block; font-size: 14px; font-weight: 400; color: var(--text-soft); }
-.pick:not(.custom) .field:has(.amount) { display: contents; }
-.pick:not(.custom) .field:has(.amount) > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.pick .field input.amount { grid-column: 2; height: 50px; border: 2px solid var(--edge); border-radius: 14px; padding: 0 6px; font-size: 21px; }
-.pick .field input.amount:focus { border-color: var(--blue); }
-.pick.off svg, .pick.off .amount { opacity: 0.55; }
-.pick .did-you-mean, .pick .field-error { grid-column: 1 / -1; margin: 6px 0; }
-.pick.custom .field { grid-column: 1 / -1; margin-bottom: 8px; }
 
 /* ---- sheet ---- */
 .sheet { width: 100%; max-width: 480px; max-height: 90dvh; margin: auto auto 0; border: 0; padding: 0; border-radius: 22px 22px 0 0; color: inherit; background: var(--background); }

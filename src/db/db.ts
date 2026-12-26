@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Customer, Entry, Product, Shop, StockMove } from '../domain/types';
+import type { Customer, Entry, Product, Shop, StockMove, ToBuy } from '../domain/types';
 
 /** Facts about this phone only. Not part of a backup. */
 export interface Meta {
@@ -12,6 +12,8 @@ export class ShopDb extends Dexie {
   shop!: EntityTable<Shop, 'id'>;
   customer!: EntityTable<Customer, 'id'>;
   entry!: EntityTable<Entry, 'id'>;
+  to_buy!: EntityTable<ToBuy, 'id'>;
+  /** From the first version: kept, no longer used. */
   product!: EntityTable<Product, 'id'>;
   stock_move!: EntityTable<StockMove, 'id'>;
   meta!: EntityTable<Meta, 'key'>;
@@ -32,6 +34,8 @@ export class ShopDb extends Dexie {
       stock_move: 'id, product_id, entry_id',
       meta: 'key',
     });
+    // Adds a table and touches nothing else.
+    this.version(2).stores({ to_buy: 'id' });
     for (const table of [this.entry, this.stock_move]) {
       table.hook('updating', () => {
         throw new Error(`${table.name} is append-only`);
@@ -44,7 +48,7 @@ export class ShopDb extends Dexie {
 
   /** The tables that make up the shop's data, and so a backup. */
   get dataTables() {
-    return [this.shop, this.customer, this.entry, this.product, this.stock_move];
+    return [this.shop, this.customer, this.entry, this.to_buy, this.product, this.stock_move];
   }
 
   /** Empties every data table, then runs `fill`, in one transaction: all or nothing. */
