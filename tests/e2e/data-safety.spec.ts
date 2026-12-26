@@ -92,6 +92,19 @@ test.describe('a new version of the app', () => {
   });
   test.afterEach(() => new Promise((resolve) => server.close(resolve)));
 
+  test('is offered on the first-run screen, so that no phone stays on an old one', async ({ page }) => {
+    await page.goto(address);
+    await waitForOffline(page);
+    version = 2;
+    await page.reload();
+    await button(page, S.update.apply).click();
+    await expect(page.getByText(S.update.ready)).toHaveCount(0);
+    await page.getByLabel(S.welcome.shopName).fill('عطرية الحومة');
+    await button(page, S.welcome.start).click();
+    await tab(page, S.nav.stock).click();
+    await expect(page.locator('.item-button')).toHaveCount(30);
+  });
+
   test('waits while a credit is typed, starts only on request, and keeps the data', async ({ page, context }) => {
     await openMockShop(page, address);
     await waitForOffline(page);

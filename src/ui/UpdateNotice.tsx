@@ -1,7 +1,7 @@
 import { applyUpdate, useUpdateReady } from '../pwa';
 import { S } from '../strings';
 
-/** Shown on the main tabs only, so an update can never interrupt something being typed. */
+/** Shown on the main tabs and the first-run screen, so an update can never interrupt a credit being typed. */
 export function UpdateNotice() {
   if (!useUpdateReady()) return null;
   return (

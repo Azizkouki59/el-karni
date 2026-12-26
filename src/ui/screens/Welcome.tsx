@@ -7,6 +7,7 @@ import { S } from '../../strings';
 import { ActionBar, TextField } from '../parts';
 import { RestoreButton } from '../RestoreButton';
 import { Screen } from '../Screen';
+import { UpdateNotice } from '../UpdateNotice';
 import { useAction } from '../useAction';
 
 /** First run: the shop's name, and the app is ready. */
@@ -29,6 +30,7 @@ export function Welcome() {
         />
       }
     >
+      <UpdateNotice />
       <TextField label={S.welcome.shopName} value={name} onChange={setName} autoFocus />
       <RestoreButton label={S.welcome.haveBackup} />
     </Screen>
