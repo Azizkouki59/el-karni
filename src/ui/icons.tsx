@@ -1,21 +1,10 @@
-import type { IconKey } from '../domain/types';
-
-export const PRODUCT_ICONS: Record<IconKey, string> = {
-  carton: 'M7 9l2-4h6l2 4v12H7zM7 9h10M9 5V3h6v2',
-  bottle: 'M10 3h4v4l2 3v11H8V10l2-3zM8 14h8',
-  bag: 'M6 6c2 1 2-1 4 0s2-1 4 0 2-1 4 0v15H6zM9 12h6M9 15h6',
-  can: 'M6 6c0-3 12-3 12 0v12c0 3-12 3-12 0zM6 6c0 3 12 3 12 0M6 13h12',
-  egg: 'M12 3c4 0 6 6 6 10a6 6 0 0 1-12 0c0-4 2-10 6-10z',
-  glass: 'M7 4h10l-1 17H8zM7.500 10h9',
-};
-
 export const ICONS = {
   back: 'M9 5l7 7-7 7',
   book: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
   box: 'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9',
   sun: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 2v2M12 20v2M2 12h2M20 12h2',
   chat: 'M4 20l1.4-4.2A8 8 0 1 1 8.500 19z',
-  plus: 'M12 5v14M5 12h14',
+  remove: 'M7 7l10 10M17 7L7 17',
   edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
 } as const;

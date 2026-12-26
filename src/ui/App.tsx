@@ -8,7 +8,6 @@ import { EditCustomer, NewCustomer } from './screens/CustomerForm';
 import { CustomerPage } from './screens/CustomerPage';
 import { Customers } from './screens/Customers';
 import { Payment } from './screens/Payment';
-import { ProductPage } from './screens/ProductPage';
 import { Settings } from './screens/Settings';
 import { Stock } from './screens/Stock';
 import { Today } from './screens/Today';
@@ -39,7 +38,6 @@ function CurrentScreen({ route, notice, shop }: { route: Route; notice: Notice |
     case 'new-customer': return <NewCustomer />;
     case 'edit-customer': return <EditCustomer id={route.id} />;
     case 'stock': return <Stock />;
-    case 'product': return <ProductPage id={route.id} />;
     case 'today': return <Today />;
     case 'settings': return <Settings shop={shop} />;
   }

@@ -20,7 +20,7 @@ The end-to-end tests need Chromium: run `npx playwright install chromium` once, 
 
 | Path | Contents |
 |---|---|
-| `src/domain/` | Rules as pure functions: money, ledger, limit, stock, summary, backup |
+| `src/domain/` | Rules as pure functions: money, ledger, limit, summary, backup |
 | `src/db/` | Storage on the phone. Every change goes through `actions.ts`, one transaction each |
 | `src/ui/` | Screens |
 | `src/strings.ts` | Every text shown |

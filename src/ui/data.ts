@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react';
 import { db } from '../db/instance';
 import { dayRange } from '../domain/dates';
 import { balancesByCustomer } from '../domain/ledger';
-import { stockOf } from '../domain/stock';
-import type { Customer, Entry, Millimes } from '../domain/types';
+import type { Customer, Entry, Millimes, ToBuy } from '../domain/types';
 
 /** Live views of the database. Each returns undefined until its first answer. */
 
@@ -48,14 +47,15 @@ export function useCustomer(id: string): { customer: Customer; entries: Entry[] 
   );
 }
 
-/** Every product, in the order the owner added them, with the quantity of each. */
-export function useStock() {
-  return useLiveQuery(() =>
-    db.transaction('r', db.product, db.stock_move, async () => ({
-      products: (await db.product.toArray()).sort((a, b) => a.created_at.localeCompare(b.created_at)),
-      stock: stockOf(await db.stock_move.toArray()),
-    })),
-  );
+/** What ran out, oldest first, and what was bought, latest first. */
+export function useToBuy(): { missing: ToBuy[]; bought: ToBuy[] } | undefined {
+  return useLiveQuery(async () => {
+    const items = await db.to_buy.toArray();
+    return {
+      missing: items.filter((t) => t.bought_at === null).sort((a, b) => a.created_at.localeCompare(b.created_at)),
+      bought: items.filter((t) => t.bought_at !== null).sort((a, b) => b.bought_at!.localeCompare(a.bought_at!)),
+    };
+  });
 }
 
 /** Entries from the start of the given day on, which include any undo of them. */

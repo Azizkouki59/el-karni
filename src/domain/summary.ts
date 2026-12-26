@@ -1,7 +1,6 @@
 import type { TimeRange } from './dates';
 import { reversedIds } from './ledger';
-import { isToBuy, stockLevel } from './stock';
-import type { Entry, Millimes, Product } from './types';
+import type { Entry, Millimes } from './types';
 
 /** Credit given and payments received in the range, without anything undone. */
 export function dayTotals(entries: readonly Entry[], range: TimeRange): { credit: Millimes; payments: Millimes } {
@@ -14,12 +13,4 @@ export function dayTotals(entries: readonly Entry[], range: TimeRange): { credit
     if (entry.type === 'payment') payments -= entry.amount_millimes;
   }
   return { credit, payments };
-}
-
-/** Products at or under their minimum: the empty ones first. */
-export function productsToBuy(products: readonly Product[], stock: ReadonlyMap<string, number>): Product[] {
-  const isEmpty = (product: Product) => stockLevel(stock, product.id).qty <= 0;
-  return products
-    .filter((product) => !product.archived && isToBuy(product, stockLevel(stock, product.id)))
-    .sort((a, b) => Number(isEmpty(b)) - Number(isEmpty(a)));
 }

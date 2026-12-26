@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dayRange } from '../../src/domain/dates';
-import { dayTotals, productsToBuy } from '../../src/domain/summary';
-import { makeEntry, makeMove, makeProduct } from './factories';
-import { stockOf } from '../../src/domain/stock';
+import { dayTotals } from '../../src/domain/summary';
+import { makeEntry } from './factories';
 
 const now = new Date(2026, 11, 26, 18, 0);
 const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 0).toISOString();
@@ -34,17 +33,5 @@ describe('daily totals', () => {
   it('includes midnight and leaves out the next midnight', () => {
     const entries = [makeEntry(1000, { created_at: at(26, 0) }), makeEntry(2000, { created_at: at(27, 0) })];
     expect(dayTotals(entries, today).credit).toBe(1000);
-  });
-});
-
-describe('products to buy', () => {
-  it('lists out then low, without archived or never counted products', () => {
-    const low = makeProduct({ name: 'قهوة', min_qty: 5 });
-    const out = makeProduct({ name: 'هريسة', min_qty: 5 });
-    const fine = makeProduct({ name: 'حليب', min_qty: 5 });
-    const hidden = makeProduct({ name: 'تاي', archived: true });
-    const never = makeProduct({ name: 'روز', needs_count: true });
-    const stock = stockOf([makeMove(low.id, 4), makeMove(out.id, 0), makeMove(fine.id, 24), makeMove(hidden.id, 0)]);
-    expect(productsToBuy([low, fine, hidden, never, out], stock).map((p) => p.name)).toEqual(['هريسة', 'قهوة']);
   });
 });

@@ -6,8 +6,7 @@ import {
   buildReversal,
   LedgerError,
 } from '../domain/ledger';
-import { countDelta, movesForCredit, movesForReversal, type StockChange, stockOf } from '../domain/stock';
-import type { Entry, EntryLine, IconKey, Millimes, Product, StockReason } from '../domain/types';
+import type { Entry, Millimes } from '../domain/types';
 import type { ShopDb } from './db';
 
 /**
@@ -26,34 +25,12 @@ async function shopId(db: ShopDb): Promise<string> {
 
 const entriesOf = (db: ShopDb, customerId: string) => db.entry.where({ customer_id: customerId }).toArray();
 
-async function stockFor(db: ShopDb, productIds: string[]): Promise<Map<string, number>> {
-  return stockOf(await db.stock_move.where('product_id').anyOf(productIds).toArray());
-}
-
-async function addMoves(
-  db: ShopDb,
-  changes: StockChange[],
-  about: { shop_id: string; reason: StockReason; entry_id: string | null; created_at: string },
-): Promise<void> {
-  await db.stock_move.bulkAdd(changes.map((change) => ({ id: newId(), ...change, ...about })));
-}
-
 // ---------------------------------------------------------------- shop
 
-export interface NewProduct {
-  name: string;
-  icon: IconKey;
-  price_millimes: Millimes;
-  min_qty: number;
-  /** null when the owner has not counted it yet. */
-  qty: number | null;
-}
-
-export async function setUpShop(db: ShopDb, input: { name: string; products: NewProduct[] }): Promise<void> {
-  await db.transaction('rw', db.shop, db.product, db.stock_move, async () => {
+export async function setUpShop(db: ShopDb, name: string): Promise<void> {
+  await db.transaction('rw', db.shop, async () => {
     if ((await db.shop.count()) > 0) return;
-    await db.shop.add({ id: newId(), name: input.name, created_at: now() });
-    for (const product of input.products) await addProduct(db, product);
+    await db.shop.add({ id: newId(), name, created_at: now() });
   });
 }
 
@@ -120,43 +97,29 @@ export async function eraseCustomer(db: ShopDb, id: string): Promise<void> {
 export interface CreditInput {
   entry_id: string;
   customer_id: string;
-  products: { product_id: string; qty: number }[];
-  free: { label: string | null; amount_millimes: Millimes }[];
+  amount_millimes: Millimes;
+  /** What the customer took, if the owner wrote it. */
+  label: string | null;
   overLimitAccepted: boolean;
 }
 
-/** Saves the credit and takes the products out of the stock, together. */
 export async function recordCredit(db: ShopDb, input: CreditInput): Promise<Entry> {
-  return db.transaction('rw', db.customer, db.entry, db.product, db.stock_move, async () => {
+  return db.transaction('rw', db.customer, db.entry, async () => {
     const saved = await db.entry.get(input.entry_id);
     if (saved) return saved;
     const customer = await db.customer.get(input.customer_id);
     if (!customer) throw new LedgerError('not_found');
-
-    const productIds = input.products.map((item) => item.product_id);
-    const products = new Map((await db.product.bulkGet(productIds)).flatMap((p) => (p ? [[p.id, p] as const] : [])));
-    const lines: EntryLine[] = input.products.map(({ product_id, qty }) => {
-      const product = products.get(product_id);
-      if (!product) throw new LedgerError('not_found');
-      return { kind: 'product', product_id, name: product.name, qty, unit_price_millimes: product.price_millimes };
-    });
-    lines.push(...input.free.map((item) => ({ kind: 'free' as const, ...item })));
-
-    const created_at = now();
     const entry = buildCredit({
       id: input.entry_id,
       shop_id: customer.shop_id,
       customer_id: customer.id,
-      created_at,
-      lines,
+      created_at: now(),
+      lines: [{ kind: 'free', label: input.label, amount_millimes: input.amount_millimes }],
       entries: await entriesOf(db, customer.id),
       limit_millimes: customer.limit_millimes,
       overLimitAccepted: input.overLimitAccepted,
     });
-    const { changes, flagged } = movesForCredit(lines, await stockFor(db, productIds));
     await db.entry.add(entry);
-    await addMoves(db, changes, { shop_id: customer.shop_id, reason: 'credit', entry_id: entry.id, created_at });
-    for (const id of flagged) await db.product.update(id, { needs_count: true, updated_at: created_at });
     return entry;
   });
 }
@@ -203,78 +166,37 @@ export async function addOpening(
   });
 }
 
-/** Adds the opposite entry and gives back the stock the original took, together. */
+/** Corrects a mistake by adding the opposite entry. */
 export async function undoEntry(db: ShopDb, entryId: string): Promise<Entry> {
-  return db.transaction('rw', db.entry, db.stock_move, async () => {
+  return db.transaction('rw', db.entry, async () => {
     const original = await db.entry.get(entryId);
     if (!original) throw new LedgerError('not_found');
-    const created_at = now();
     const reversal = buildReversal({
       id: newId(),
-      created_at,
+      created_at: now(),
       original,
       entries: await entriesOf(db, original.customer_id),
     });
-    const changes = movesForReversal(await db.stock_move.where({ entry_id: entryId }).toArray(), entryId);
     await db.entry.add(reversal);
-    await addMoves(db, changes, { shop_id: original.shop_id, reason: 'reversal', entry_id: reversal.id, created_at });
     return reversal;
   });
 }
 
-// ---------------------------------------------------------------- products and stock
+// ---------------------------------------------------------------- things that ran out
 
-export async function addProduct(db: ShopDb, input: NewProduct): Promise<string> {
-  const { qty, ...details } = input;
-  return db.transaction('rw', db.shop, db.product, db.stock_move, async () => {
-    const id = newId();
-    const created_at = now();
-    const shop_id = await shopId(db);
-    await db.product.add({ id, shop_id, ...details, needs_count: qty === null, archived: false, created_at, updated_at: created_at });
-    if (qty !== null) await addMoves(db, [{ product_id: id, delta: qty }], { shop_id, reason: 'adjust', entry_id: null, created_at });
-    return id;
+/** Puts a name on the list. A name that is already known goes back on it instead of appearing twice. */
+export async function addToBuy(db: ShopDb, name: string): Promise<void> {
+  await db.transaction('rw', db.shop, db.to_buy, async () => {
+    const known = (await db.to_buy.toArray()).find((item) => item.name === name);
+    if (known) await db.to_buy.update(known.id, { bought_at: null });
+    else await db.to_buy.add({ id: newId(), shop_id: await shopId(db), name, bought_at: null, created_at: now() });
   });
 }
 
-export async function updateProduct(
-  db: ShopDb,
-  id: string,
-  details: Pick<Product, 'name' | 'icon' | 'price_millimes' | 'min_qty'>,
-): Promise<void> {
-  await db.product.update(id, { ...details, updated_at: now() });
+export async function setBought(db: ShopDb, id: string, bought: boolean): Promise<void> {
+  await db.to_buy.update(id, { bought_at: bought ? now() : null });
 }
 
-export async function setProductArchived(db: ShopDb, id: string, archived: boolean): Promise<void> {
-  await db.product.update(id, { archived, updated_at: now() });
-}
-
-export async function restock(db: ShopDb, productId: string, qty: number): Promise<void> {
-  if (!Number.isSafeInteger(qty) || qty <= 0) throw new LedgerError('invalid_amount');
-  await addMoves(db, [{ product_id: productId, delta: qty }], {
-    shop_id: await shopId(db), reason: 'restock', entry_id: null, created_at: now(),
-  });
-}
-
-/** One item less. Does nothing at 0. */
-export async function takeOne(db: ShopDb, productId: string): Promise<void> {
-  await db.transaction('rw', db.shop, db.stock_move, async () => {
-    const qty = (await stockFor(db, [productId])).get(productId) ?? 0;
-    if (qty <= 0) return;
-    await addMoves(db, [{ product_id: productId, delta: -1 }], {
-      shop_id: await shopId(db), reason: 'adjust', entry_id: null, created_at: now(),
-    });
-  });
-}
-
-/** The owner counted the shelf: the stock becomes that number and is trusted again. */
-export async function setCount(db: ShopDb, productId: string, counted: number): Promise<void> {
-  if (!Number.isSafeInteger(counted) || counted < 0) throw new LedgerError('invalid_amount');
-  await db.transaction('rw', db.shop, db.product, db.stock_move, async () => {
-    const current = (await stockFor(db, [productId])).get(productId) ?? 0;
-    const created_at = now();
-    await addMoves(db, [{ product_id: productId, delta: countDelta(current, counted) }], {
-      shop_id: await shopId(db), reason: 'adjust', entry_id: null, created_at,
-    });
-    await db.product.update(productId, { needs_count: false, updated_at: created_at });
-  });
+export async function removeToBuy(db: ShopDb, id: string): Promise<void> {
+  await db.to_buy.delete(id);
 }
