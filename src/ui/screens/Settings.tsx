@@ -39,7 +39,7 @@ export function Settings({ shop }: { shop: Shop }) {
   const lastText = lastExport?.at ? S.settings.last(formatDay(lastExport.at, now)) : S.settings.lastNever;
 
   return (
-    <Screen back head={{ top: S.settings.top, big: S.settings.big, sub: S.settings.sub }}>
+    <Screen back compact head={{ top: S.settings.top, big: S.settings.big, sub: S.settings.sub }}>
       {message && <NoticeBox notice={{ text: message }} />}
       <ErrorBox text={error} />
       <AccountCard />
@@ -53,7 +53,6 @@ export function Settings({ shop }: { shop: Shop }) {
         <RestoreButton label={S.settings.restore} onDone={() => setMessage(S.restore.done)} />
         {isSafe !== null && <span className="hint">{isSafe ? S.settings.storageSafe : S.settings.storageUnsafe}</span>}
       </div>
-      <h2>{S.settings.shopName}</h2>
       <div className="card padded">
         <TextField label={S.settings.shopName} value={name} onChange={setName} />
         <button type="button" className="button" disabled={busy || !name.trim() || name.trim() === shop.name} onClick={() => run(() => actions.renameShop(db, name.trim()))}>{S.save}</button>

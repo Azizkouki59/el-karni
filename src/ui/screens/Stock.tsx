@@ -4,7 +4,7 @@ import { db } from '../../db/instance';
 import type { ToBuy } from '../../domain/types';
 import { S } from '../../strings';
 import { useToBuy } from '../data';
-import { Icon, ICONS } from '../icons';
+import { Icon, ICONS, itemIcon } from '../icons';
 import { ErrorBox, TextField } from '../parts';
 import { Screen } from '../Screen';
 import { UpdateNotice } from '../UpdateNotice';
@@ -60,6 +60,7 @@ export function Stock() {
           return (
             <div key={name} className="item">
               <button type="button" className="item-button" aria-pressed={isMissing} onClick={() => toggle(name)}>
+                <Icon path={itemIcon(name)} size={30} stroke={1.7} />
                 <span>{name}</span>
                 {isMissing && <small>{S.stock.out}</small>}
               </button>

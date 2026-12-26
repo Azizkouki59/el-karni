@@ -9,6 +9,8 @@ export interface Head {
   big: string;
   unit?: string;
   sub: string;
+  /** The big text is a name of any length: keep it on one line. */
+  isName?: boolean;
 }
 
 type Tab = 'customers' | 'stock' | 'today';
@@ -25,6 +27,8 @@ const scrollPositions = new Map<string, number>();
 interface Props {
   head: Head;
   back?: boolean;
+  /** For screens where the owner types: a small header, so the keyboard leaves room for the fields. */
+  compact?: boolean;
   /** Buttons at the end of the header's first line. */
   actions?: ReactNode;
   /** The tab to highlight. Without it there is no tab bar. */
@@ -34,7 +38,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function Screen({ head, back = false, actions, tab, bar, keepScroll, children }: Props) {
+export function Screen({ head, back = false, compact = false, actions, tab, bar, keepScroll, children }: Props) {
   const body = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (keepScroll && body.current) body.current.scrollTop = scrollPositions.get(keepScroll) ?? 0;
@@ -42,7 +46,7 @@ export function Screen({ head, back = false, actions, tab, bar, keepScroll, chil
 
   return (
     <div className="screen">
-      <header className="head">
+      <header className={compact ? 'head compact' : 'head'}>
         <Zellij />
         <div className="head-top">
           {back && (
@@ -55,10 +59,11 @@ export function Screen({ head, back = false, actions, tab, bar, keepScroll, chil
           {actions}
         </div>
         <div className="head-main">
-          <h1>{head.big}</h1>
+          <h1 className={head.isName ? 'name' : undefined}>{head.big}</h1>
           {head.unit && <div className="head-unit">{head.unit}</div>}
+          {compact && <div className="head-sub">{head.sub}</div>}
         </div>
-        <div className="head-sub">{head.sub}</div>
+        {!compact && <div className="head-sub">{head.sub}</div>}
       </header>
       <Awning />
       <main

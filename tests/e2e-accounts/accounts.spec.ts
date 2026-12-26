@@ -34,7 +34,7 @@ async function setUpShop(page: Page, name: string): Promise<void> {
 }
 
 async function addCustomer(page: Page, name: string, owes: string): Promise<void> {
-  await button(page, S.customers.add).click();
+  await button(page, S.customers.add).or(button(page, S.customers.addFirst)).click();
   await page.getByLabel(S.customerForm.name).fill(name);
   await page.getByLabel(S.customerForm.opening).fill(owes);
   await button(page, S.customerForm.add).click();

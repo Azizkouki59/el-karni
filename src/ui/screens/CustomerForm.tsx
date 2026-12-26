@@ -44,7 +44,7 @@ export function NewCustomer() {
 
   return (
     <Screen
-      back head={{ top: S.customerForm.newTop, big: S.customerForm.newBig, sub: S.customerForm.newSub }}
+      back compact head={{ top: S.customerForm.newTop, big: S.customerForm.newBig, sub: S.customerForm.newSub }}
       bar={
         <ActionBar
           message={error ?? (sameName ? S.customerForm.sameName : S.customerForm.hint)} tone={error || sameName ? 'red' : 'blue'} buttonTone="blue"
@@ -57,14 +57,14 @@ export function NewCustomer() {
         {S.customerForm.limit}
         <div className="grid-3">
           {LIMIT_CHOICES.map((choice) => (
-            <button key={choice} type="button" className="choice toggle" aria-pressed={limit === choice} onClick={() => setLimit(choice)}>
+            <button key={choice} type="button" className="choice" aria-pressed={limit === choice} onClick={() => setLimit(choice)}>
               {S.money(formatWhole(choice))}
             </button>
           ))}
         </div>
       </div>
-      <AmountField label={S.customerForm.opening} value={opening} onChange={setOpening} askAbove={ASK_ABOVE.debt} />
-      <TextField label={S.customerForm.phone} value={phoneText} onChange={setPhoneText} inputMode="tel" error={phoneError} />
+      <AmountField label={S.customerForm.opening} optional value={opening} onChange={setOpening} askAbove={ASK_ABOVE.debt} />
+      <TextField label={S.customerForm.phone} optional value={phoneText} onChange={setPhoneText} inputMode="tel" error={phoneError} />
     </Screen>
   );
 }
@@ -89,7 +89,7 @@ function EditForm({ customer, entries }: NonNullable<ReturnType<typeof useCustom
 
   return (
     <Screen
-      back head={{ top: customerName(customer), big: S.customerForm.editBig, sub: S.customerForm.editSub }}
+      back compact head={{ top: customerName(customer), big: S.customerForm.editBig, sub: S.customerForm.editSub }}
       bar={
         <ActionBar
           message={error ?? S.customerForm.editHint} tone={error ? 'red' : 'blue'} buttonTone="blue" button={S.save}
@@ -99,7 +99,7 @@ function EditForm({ customer, entries }: NonNullable<ReturnType<typeof useCustom
       }
     >
       <TextField label={S.customerForm.name} value={name} onChange={setName} />
-      <TextField label={S.customerForm.phone} value={phoneText} onChange={setPhoneText} inputMode="tel" error={phoneError} />
+      <TextField label={S.customerForm.phone} optional value={phoneText} onChange={setPhoneText} inputMode="tel" error={phoneError} />
       {!activeOpening(entries) && (
         <div className="card padded">
           <AmountField label={S.customerForm.opening} value={opening} onChange={setOpening} askAbove={ASK_ABOVE.debt} />

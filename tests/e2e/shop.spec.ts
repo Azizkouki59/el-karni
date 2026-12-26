@@ -8,7 +8,7 @@ test('first run: the shop name, then a customer with an old balance', async ({ p
   await button(page, S.welcome.start).click();
   await expect(page.locator('.head-title')).toHaveText('عطرية الحومة');
 
-  await button(page, S.customers.add).click();
+  await button(page, S.customers.addFirst).click();
   await page.getByLabel(S.customerForm.name).fill('أم ياسين');
   await page.getByLabel(S.customerForm.opening).fill('48,300');
   await page.getByLabel(S.customerForm.phone).fill('20 123 456');
@@ -170,4 +170,20 @@ test('a paid-up customer can be archived, restored and erased', async ({ page })
   await button(page, S.customerForm.eraseConfirm).click();
   await expect(page.locator('.customer-row')).toHaveCount(5);
   await expect(page.getByText('عم الطاهر')).toHaveCount(0);
+});
+
+test('with the keyboard open, the amount, the question and the save button stay in view', async ({ page }) => {
+  await openMockShop(page);
+  await openCustomer(page, 'أم ياسين');
+  await button(page, S.customer.credit).click();
+  await page.setViewportSize({ width: 360, height: 400 });
+
+  await page.getByLabel(S.credit.howMuch).fill('2,7');
+  await expect(page.getByLabel(S.credit.howMuch)).toBeInViewport({ ratio: 1 });
+  await expect(button(page, S.credit.save)).toBeInViewport({ ratio: 1 });
+
+  await page.getByLabel(S.credit.howMuch).fill('4500');
+  for (const amount of ['4,500', '4500,000']) {
+    await expect(button(page, S.money(amount))).toBeInViewport({ ratio: 1 });
+  }
 });

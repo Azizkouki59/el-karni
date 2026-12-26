@@ -38,15 +38,29 @@ export function Customers({ shop }: { shop: Shop }) {
       <UpdateNotice />
       <AccountNotice />
       <BackupReminder />
-      <div className="search-row">
-        <input type="search" aria-label={S.customers.search} placeholder={S.customers.search} value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button type="button" className="button yellow" onClick={() => open({ screen: 'new-customer' })}>{S.customers.add}</button>
-      </div>
-      <div className="card">
-        {found.map((row) => <Row key={row.customer.id} {...row} />)}
-        {found.length === 0 && <div className="empty">{rows.length === 0 ? S.customers.empty : S.customers.notFound}</div>}
-      </div>
+      {rows.length === 0 ? <FirstCustomer /> : (
+        <>
+          <div className="search-row">
+            <input type="search" aria-label={S.customers.search} placeholder={S.customers.search} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <button type="button" className="button yellow raised" onClick={() => open({ screen: 'new-customer' })}>{S.customers.add}</button>
+          </div>
+          <div className="card">
+            {found.map((row) => <Row key={row.customer.id} {...row} />)}
+            {found.length === 0 && <div className="empty">{S.customers.notFound}</div>}
+          </div>
+        </>
+      )}
     </Screen>
+  );
+}
+
+function FirstCustomer() {
+  return (
+    <div className="first">
+      <h2>{S.customers.empty}</h2>
+      <span className="hint">{S.customers.emptyHelp}</span>
+      <button type="button" className="bar-button blue raised" onClick={() => open({ screen: 'new-customer' })}>{S.customers.addFirst}</button>
+    </div>
   );
 }
 

@@ -27,7 +27,7 @@ export function Welcome() {
 
   return (
     <Screen
-      head={{ top: S.welcome.top, big: APP_NAME, sub: S.welcome.sub }}
+      head={{ top: S.welcome.top, big: name.trim() || APP_NAME, isName: true, sub: S.welcome.sub }}
       bar={
         <ActionBar
           message={error ?? S.welcome.shopHint} tone={error ? 'red' : 'blue'} buttonTone="blue"
