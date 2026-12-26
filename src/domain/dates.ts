@@ -1,7 +1,5 @@
+import { S } from '../strings';
 import type { IsoTime } from './types';
-
-const WEEKDAYS = ['الاحد', 'الاثنين', 'الثلاثاء', 'الاربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const MONTHS = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
 export interface TimeRange {
   /** Included. */
@@ -24,21 +22,21 @@ export function daysAgo(time: IsoTime, now: Date): number {
 }
 
 function dayAndMonth(date: Date): string {
-  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return `${date.getDate()} ${S.dates.months[date.getMonth()]}`;
 }
 
 /** "السبت 26 ديسمبر" */
 export function formatLongDate(date: Date): string {
-  return `${WEEKDAYS[date.getDay()]} ${dayAndMonth(date)}`;
+  return `${S.dates.weekdays[date.getDay()]} ${dayAndMonth(date)}`;
 }
 
-/** اليوم, البارح, the weekday within the last week, then the date. */
+/** Today, yesterday, the weekday within the last week, then the date. */
 export function formatDay(time: IsoTime, now: Date): string {
   const date = new Date(time);
   const ago = daysAgo(time, now);
-  if (ago === 0) return 'اليوم';
-  if (ago === 1) return 'البارح';
-  if (ago > 1 && ago < 7) return WEEKDAYS[date.getDay()]!;
+  if (ago === 0) return S.dates.today;
+  if (ago === 1) return S.dates.yesterday;
+  if (ago > 1 && ago < 7) return S.dates.weekdays[date.getDay()]!;
   return date.getFullYear() === now.getFullYear() ? dayAndMonth(date) : `${dayAndMonth(date)} ${date.getFullYear()}`;
 }
 

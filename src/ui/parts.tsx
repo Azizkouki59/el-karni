@@ -1,0 +1,141 @@
+import { type FormEvent, type ReactNode, useEffect, useId, useRef } from 'react';
+import { formatMoney, misreadMillimes, parseMoney } from '../domain/money';
+import type { Millimes } from '../domain/types';
+import { S } from '../strings';
+import type { Notice } from './navigation';
+
+/** The message and main button at the bottom of a form. */
+export function ActionBar(props: {
+  message: string;
+  tone?: 'blue' | 'red' | 'green';
+  button: string;
+  buttonTone?: 'blue' | 'red' | 'green';
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const { message, tone = 'blue', button, buttonTone = tone, disabled, onPress } = props;
+  return (
+    <>
+      <div className={`bar-message ${tone}`} role="status">{message}</div>
+      <button type="button" className={`bar-button ${buttonTone}`} disabled={disabled} onClick={onPress}>{button}</button>
+    </>
+  );
+}
+
+export function NoticeBox({ notice, onUndo }: { notice: Notice; onUndo?: (entryId: string) => void }) {
+  const { text, undoEntryId } = notice;
+  return (
+    <div className="notice" role="status">
+      <span>{text}</span>
+      {undoEntryId && onUndo && (
+        <button type="button" onClick={() => onUndo(undoEntryId)}>{S.entry.undo}</button>
+      )}
+    </div>
+  );
+}
+
+export function ErrorBox({ text }: { text: string | null }) {
+  return text ? <div className="error" role="alert">{text}</div> : null;
+}
+
+export function TextField(props: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoFocus?: boolean;
+  inputMode?: 'text' | 'numeric' | 'tel';
+  error?: string | null;
+}) {
+  const { label, value, onChange, autoFocus, inputMode = 'text', error } = props;
+  return (
+    <label className="field">
+      {label}
+      <input
+        type="text" inputMode={inputMode} autoComplete="off" value={value} autoFocus={autoFocus}
+        dir={inputMode === 'text' ? undefined : 'ltr'} aria-invalid={error ? true : undefined}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {error && <span className="field-error">{error}</span>}
+    </label>
+  );
+}
+
+/**
+ * From this number up, an amount typed without a comma is probably in millimes, so
+ * the owner is asked. Debts and payments of 100 to 999 dinars are plausible; a single
+ * item at that price is not.
+ */
+export const ASK_ABOVE = { debt: 1000, item: 100 } as const;
+type AskAbove = (typeof ASK_ABOVE)[keyof typeof ASK_ABOVE];
+
+/** The typed amount, or null while it is empty, wrong or could be read two ways. */
+export function readAmount(text: string, askAbove: AskAbove): Millimes | null {
+  return misreadMillimes(text, askAbove) === null ? parseMoney(text) : null;
+}
+
+export function AmountField(props: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  askAbove: AskAbove;
+  big?: boolean;
+  autoFocus?: boolean;
+}) {
+  const { label, value, onChange, askAbove, big = false, autoFocus } = props;
+  const otherReading = misreadMillimes(value, askAbove);
+  const dinars = parseMoney(value);
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id} type="text" inputMode="decimal" autoComplete="off" dir="ltr" className={big ? 'amount-big' : 'amount'}
+        value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)}
+      />
+      {otherReading !== null && dinars !== null ? (
+        <div className="did-you-mean" role="group" aria-label={S.amount.didYouMean}>
+          <span>{S.amount.didYouMean}</span>
+          <div className="grid-2">
+            {[otherReading, dinars].map((amount) => (
+              <button key={amount} type="button" className="choice" onClick={() => onChange(formatMoney(amount))}>
+                {S.money(formatMoney(amount))}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        value.trim() !== '' && dinars === null && <span className="field-error">{S.amount.unclear}</span>
+      )}
+    </div>
+  );
+}
+
+/** A dialog at the bottom of the screen. The phone's back button closes it. */
+export function Sheet({ title, onClose, onSubmit, children }: {
+  title: string;
+  onClose: () => void;
+  onSubmit: () => void;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    onSubmit();
+  };
+  return (
+    <dialog
+      ref={dialog} className="sheet" aria-label={title} onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <form onSubmit={submit}>
+        <h2>{title}</h2>
+        {children}
+      </form>
+    </dialog>
+  );
+}
