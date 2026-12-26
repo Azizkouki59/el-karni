@@ -59,6 +59,7 @@ The owner decided on 26 December 2026 to remove products, prices and quantities:
 
 **Safety of the data**
 - Every action works with no internet connection.
+- The phone is the source of truth. Sync only copies, in the background, and never delays or blocks a credit.
 - Losing a shop's ledger is the worst possible failure. Ask the browser for persistent storage, and provide a full export and restore from Phase 1.
 
 ## 4. Stack
@@ -74,13 +75,19 @@ Target: a cheap Android phone, 360 px wide, in Chrome. The interface is `dir="rt
 
 ## 5. Data model (starting point)
 
-- `shop`: id, name, created_at
-- `customer`: id, shop_id, name, phone (optional), limit_millimes, archived
+- `shop`: id, name, created_at, updated_at
+- `customer`: id, shop_id, name, phone (optional), limit_millimes, archived, created_at, updated_at
 - `entry`: id, shop_id, customer_id, type (`credit` | `payment` | `opening` | `reversal`), amount_millimes (signed), lines, over_limit, reverses_entry_id, created_at
-- `to_buy`: id, shop_id, name, bought_at (empty while it is missing), created_at
-- `product` and `stock_move`: from the first version. Nothing writes them any more. They are kept, and included in backups, so that no phone loses data.
+- `to_buy`: id, shop_id, name, bought_at (empty while it is missing), removed, created_at, updated_at
+- `product` and `stock_move`: from the first version. Nothing writes them any more. They are kept, and included in backups, so that no phone loses data. They are not sent to the account.
 
 Generate UUIDs on the phone so that records can be created offline.
+
+When two phones of one shop meet:
+
+- Entries from both are kept. If both undid the same entry, it counts once.
+- For a shop, a customer or something to buy, the latest `updated_at` wins.
+- A customer whose details were erased stays erased, whatever another phone still holds.
 
 ## 6. Phases
 
@@ -102,7 +109,8 @@ Done when a real shopkeeper could use it for a week on his own phone.
 
 ### Phase 2: accounts and backup
 
-- Owner sign-in, with automatic background sync when online
+- Owner sign-in with Google, with automatic background sync when online. The app still works fully without an account.
+- One shop per account. If the phone holds another shop than the account, change nothing and let the owner choose.
 - Row Level Security on every table: a shop can only ever reach its own rows. Write tests that try to read another shop's data and must fail.
 - Restore everything on a new phone after signing in
 - Sync must be idempotent: sending the same record twice changes nothing

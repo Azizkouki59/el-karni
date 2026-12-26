@@ -6,7 +6,9 @@ import {
   buildReversal,
   LedgerError,
 } from '../domain/ledger';
-import type { Entry, Millimes } from '../domain/types';
+import { nextTime } from '../domain/sync';
+import type { Entry, IsoTime, Millimes } from '../domain/types';
+import type { Collection } from 'dexie';
 import type { ShopDb } from './db';
 
 /**
@@ -23,6 +25,12 @@ async function shopId(db: ShopDb): Promise<string> {
   return shop.id;
 }
 
+/** Edits records that can change, and dates the edit. */
+const edit = <T extends { updated_at: IsoTime }>(rows: Collection<T, string>, change: (row: T) => Partial<T>) =>
+  rows.modify((row) => { Object.assign(row, change(row), { updated_at: nextTime(row.updated_at) }); });
+
+const customerRow = (db: ShopDb, id: string) => db.customer.where('id').equals(id);
+
 const entriesOf = (db: ShopDb, customerId: string) => db.entry.where({ customer_id: customerId }).toArray();
 
 // ---------------------------------------------------------------- shop
@@ -30,12 +38,13 @@ const entriesOf = (db: ShopDb, customerId: string) => db.entry.where({ customer_
 export async function setUpShop(db: ShopDb, name: string): Promise<void> {
   await db.transaction('rw', db.shop, async () => {
     if ((await db.shop.count()) > 0) return;
-    await db.shop.add({ id: newId(), name, created_at: now() });
+    const created_at = now();
+    await db.shop.add({ id: newId(), name, created_at, updated_at: created_at });
   });
 }
 
 export async function renameShop(db: ShopDb, name: string): Promise<void> {
-  await db.shop.update(await shopId(db), { name });
+  await edit(db.shop.toCollection(), () => ({ name }));
 }
 
 // ---------------------------------------------------------------- customers
@@ -60,16 +69,12 @@ export async function addCustomer(
 }
 
 export async function updateCustomer(db: ShopDb, id: string, details: CustomerDetails): Promise<void> {
-  await db.customer.update(id, { ...details, updated_at: now() });
+  await edit(customerRow(db, id), () => details);
 }
 
 export async function changeLimit(db: ShopDb, id: string, delta: Millimes, minimum: Millimes): Promise<void> {
-  await db.transaction('rw', db.customer, async () => {
-    const customer = await db.customer.get(id);
-    if (!customer) throw new LedgerError('not_found');
-    const limit_millimes = Math.max(minimum, customer.limit_millimes + delta);
-    await db.customer.update(id, { limit_millimes, updated_at: now() });
-  });
+  const found = await edit(customerRow(db, id), ({ limit_millimes }) => ({ limit_millimes: Math.max(minimum, limit_millimes + delta) }));
+  if (found === 0) throw new LedgerError('not_found');
 }
 
 async function requireNothingOwed(db: ShopDb, customerId: string): Promise<void> {
@@ -79,7 +84,7 @@ async function requireNothingOwed(db: ShopDb, customerId: string): Promise<void>
 export async function setCustomerArchived(db: ShopDb, id: string, archived: boolean): Promise<void> {
   await db.transaction('rw', db.customer, db.entry, async () => {
     if (archived) await requireNothingOwed(db, id);
-    await db.customer.update(id, { archived, updated_at: now() });
+    await edit(customerRow(db, id), () => ({ archived }));
   });
 }
 
@@ -87,7 +92,7 @@ export async function setCustomerArchived(db: ShopDb, id: string, archived: bool
 export async function eraseCustomer(db: ShopDb, id: string): Promise<void> {
   await db.transaction('rw', db.customer, db.entry, async () => {
     await requireNothingOwed(db, id);
-    await db.customer.update(id, { name: '', phone: null, archived: true, updated_at: now() });
+    await edit(customerRow(db, id), () => ({ name: '', phone: null, archived: true }));
   });
 }
 
@@ -184,19 +189,23 @@ export async function undoEntry(db: ShopDb, entryId: string): Promise<Entry> {
 
 // ---------------------------------------------------------------- things that ran out
 
+// By name, not by id: two phones may each hold a record for the same name.
+const named = (db: ShopDb, name: string) => db.to_buy.filter((item) => item.name === name);
+
 /** Puts a name on the list. A name that is already known goes back on it instead of appearing twice. */
 export async function addToBuy(db: ShopDb, name: string): Promise<void> {
   await db.transaction('rw', db.shop, db.to_buy, async () => {
-    const known = (await db.to_buy.toArray()).find((item) => item.name === name);
-    if (known) await db.to_buy.update(known.id, { bought_at: null });
-    else await db.to_buy.add({ id: newId(), shop_id: await shopId(db), name, bought_at: null, created_at: now() });
+    if ((await edit(named(db, name), () => ({ bought_at: null, removed: false }))) > 0) return;
+    const created_at = now();
+    await db.to_buy.add({ id: newId(), shop_id: await shopId(db), name, bought_at: null, removed: false, created_at, updated_at: created_at });
   });
 }
 
-export async function setBought(db: ShopDb, id: string, bought: boolean): Promise<void> {
-  await db.to_buy.update(id, { bought_at: bought ? now() : null });
+export async function setBought(db: ShopDb, name: string, bought: boolean): Promise<void> {
+  const bought_at = bought ? now() : null;
+  await edit(named(db, name), () => ({ bought_at }));
 }
 
-export async function removeToBuy(db: ShopDb, id: string): Promise<void> {
-  await db.to_buy.delete(id);
+export async function removeToBuy(db: ShopDb, name: string): Promise<void> {
+  await edit(named(db, name), () => ({ removed: true }));
 }

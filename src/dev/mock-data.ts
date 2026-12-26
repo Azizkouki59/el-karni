@@ -54,6 +54,6 @@ export function mockBackup(now: Date): Backup {
       };
     }),
   );
-  const to_buy: ToBuy[] = ['هريسة', 'قهوة', 'طماطم'].map((name, i) => ({ id: `buy-${i}`, shop_id, name, bought_at: null, created_at: at(1, 10 - i) }));
-  return buildBackup({ shop: [{ id: shop_id, name: 'عطرية عم صالح', created_at: start }], customer, entry, to_buy, product, stock_move }, now.toISOString());
+  const to_buy: ToBuy[] = ['هريسة', 'قهوة', 'طماطم'].map((name, i) => ({ id: `buy-${i}`, shop_id, name, bought_at: null, removed: false, created_at: at(1, 10 - i), updated_at: at(1, 10 - i) }));
+  return buildBackup({ shop: [{ id: shop_id, name: 'عطرية عم صالح', created_at: start, updated_at: start }], customer, entry, to_buy, product, stock_move }, now.toISOString());
 }

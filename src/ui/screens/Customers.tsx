@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { useAccount } from '../../sync/account';
 import { daysAgo } from '../../domain/dates';
 import { formatMoney } from '../../domain/money';
 import type { Shop } from '../../domain/types';
 import { S } from '../../strings';
 import { viewCustomer } from '../customerView';
-import { type CustomerRow, useCustomerRows, useLastExport, useNow } from '../data';
+import { type CustomerRow, useCustomerRows, useLastCopy, useNow } from '../data';
 import { Icon, ICONS } from '../icons';
 import { open } from '../navigation';
 import { Screen } from '../Screen';
@@ -35,6 +36,7 @@ export function Customers({ shop }: { shop: Shop }) {
       }
     >
       <UpdateNotice />
+      <AccountNotice />
       <BackupReminder />
       <div className="search-row">
         <input type="search" aria-label={S.customers.search} placeholder={S.customers.search} value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -71,18 +73,32 @@ function Row({ customer, balance }: CustomerRow) {
   );
 }
 
-/** The ledger is only on this phone, so an old backup is worth a reminder. */
+/** While the ledger is only on this phone, an old backup is worth a reminder. */
 function BackupReminder() {
-  const lastExport = useLastExport();
+  const lastCopy = useLastCopy();
+  const account = useAccount();
   const now = useNow();
-  if (!lastExport) return null;
-  const { at, firstEntryAt } = lastExport;
+  if (!lastCopy) return null;
+  const { at, firstEntryAt } = lastCopy;
   const due = at ? daysAgo(at, now) >= BACKUP_EVERY_DAYS : firstEntryAt !== null && daysAgo(firstEntryAt, now) >= 1;
   if (!due) return null;
+  const offerAccount = account.status === 'signed_out' && account.reason === 'never';
   return (
     <div className="notice update">
-      <span>{S.customers.backupDue}</span>
-      <button type="button" onClick={() => open({ screen: 'settings' })}>{S.customers.backupNow}</button>
+      <span>{offerAccount ? S.customers.accountDue : S.customers.backupDue}</span>
+      <button type="button" onClick={() => open({ screen: 'settings' })}>{offerAccount ? S.customers.accountNow : S.customers.backupNow}</button>
+    </div>
+  );
+}
+
+/** Without this, an owner who was signed out would believe the account still keeps the ledger. */
+function AccountNotice() {
+  const account = useAccount();
+  if (account.status !== 'signed_out' || account.reason !== 'expired') return null;
+  return (
+    <div className="notice update">
+      <span>{S.account.expired}</span>
+      <button type="button" onClick={() => open({ screen: 'settings' })}>{S.account.title}</button>
     </div>
   );
 }

@@ -85,4 +85,13 @@ describe('backup', () => {
     orphan.data.product = [];
     expect(refusal(JSON.stringify(orphan))).toBe('damaged');
   });
+
+  it('reads a backup from the second version', () => {
+    const file = JSON.parse(JSON.stringify(mockBackup(new Date())));
+    file.version = 2;
+    for (const row of [...file.data.shop, ...file.data.to_buy]) { delete row.updated_at; delete row.removed; }
+    const { data } = parseBackup(JSON.stringify(file));
+    expect(data.shop[0]!.updated_at).toBe(data.shop[0]!.created_at);
+    expect(data.to_buy).toMatchObject([{ removed: false }, { removed: false }, { removed: false }]);
+  });
 });

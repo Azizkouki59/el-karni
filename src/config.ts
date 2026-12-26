@@ -6,3 +6,15 @@ export { APP_NAME } from './app-name';
  * variable VITE_TRIAL to "off" in the hosting dashboard.
  */
 export const IS_TRIAL = import.meta.env.VITE_TRIAL !== 'off';
+
+/**
+ * The accounts server. Both values are public by design: they are in every page the app
+ * serves, and Row Level Security protects the data. Without them the app has no accounts
+ * and works on one phone only.
+ */
+export const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL ?? '';
+export const SUPABASE_KEY: string = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '';
+export const HAS_ACCOUNTS = SUPABASE_URL !== '' && SUPABASE_KEY !== '';
+
+/** Where the browser keeps the owner's session. */
+export const SESSION_KEY = 'account';

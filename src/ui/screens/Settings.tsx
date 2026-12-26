@@ -10,6 +10,8 @@ import { requestPersistence } from '../../storage-safety';
 import { S } from '../../strings';
 import { useLastExport, useNow } from '../data';
 import { ErrorBox, NoticeBox, TextField } from '../parts';
+import { useAccount } from '../../sync/account';
+import { AccountCard } from '../AccountCard';
 import { RestoreButton } from '../RestoreButton';
 import { Screen } from '../Screen';
 import { useAction } from '../useAction';
@@ -18,6 +20,7 @@ export function Settings({ shop }: { shop: Shop }) {
   const [message, setMessage] = useState<string | null>(null);
   const [name, setName] = useState(shop.name);
   const [isSafe, setIsSafe] = useState<boolean | null>(null);
+  const account = useAccount();
   const lastExport = useLastExport();
   const now = useNow();
   const archived = useLiveQuery(async () => (await db.customer.toArray()).filter((c) => c.archived && c.name)) ?? [];
@@ -39,9 +42,10 @@ export function Settings({ shop }: { shop: Shop }) {
     <Screen back head={{ top: S.settings.top, big: S.settings.big, sub: S.settings.sub }}>
       {message && <NoticeBox notice={{ text: message }} />}
       <ErrorBox text={error} />
+      <AccountCard />
       <h2>{S.settings.backup}</h2>
       <div className="card padded">
-        <span>{S.settings.backupText}</span>
+        <span>{account.status === 'signed_in' ? S.settings.backupTextWithAccount : S.settings.backupText}</span>
         <b>{lastText}</b>
         <button type="button" className="button solid" disabled={busy} onClick={() => save(shareBackup)}>{S.settings.share}</button>
         <button type="button" className="button" disabled={busy} onClick={() => save(downloadBackup)}>{S.settings.download}</button>

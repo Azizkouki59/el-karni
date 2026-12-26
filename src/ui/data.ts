@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { db } from '../db/instance';
 import { dayRange } from '../domain/dates';
 import { balancesByCustomer } from '../domain/ledger';
-import type { Customer, Entry, Millimes, ToBuy } from '../domain/types';
+import { listToBuy } from '../domain/sync';
+import { countUnsent } from '../sync/engine';
+import type { Customer, Entry, Millimes } from '../domain/types';
 
 /** Live views of the database. Each returns undefined until its first answer. */
 
@@ -47,16 +49,7 @@ export function useCustomer(id: string): { customer: Customer; entries: Entry[] 
   );
 }
 
-/** What ran out, oldest first, and what was bought, latest first. */
-export function useToBuy(): { missing: ToBuy[]; bought: ToBuy[] } | undefined {
-  return useLiveQuery(async () => {
-    const items = await db.to_buy.toArray();
-    return {
-      missing: items.filter((t) => t.bought_at === null).sort((a, b) => a.created_at.localeCompare(b.created_at)),
-      bought: items.filter((t) => t.bought_at !== null).sort((a, b) => b.bought_at!.localeCompare(a.bought_at!)),
-    };
-  });
-}
+export const useToBuy = () => useLiveQuery(async () => listToBuy(await db.to_buy.toArray()));
 
 /** Entries from the start of the given day on, which include any undo of them. */
 export function useEntriesSince(day: Date): Entry[] | undefined {
@@ -64,11 +57,22 @@ export function useEntriesSince(day: Date): Entry[] | undefined {
   return useLiveQuery(() => db.entry.where('created_at').aboveOrEqual(from).toArray(), [from]);
 }
 
-export const useLastExport = () =>
+/** When a copy of everything last existed outside this phone: a backup file or the account. */
+export const useLastCopy = () =>
   useLiveQuery(async () => {
     const first = await db.entry.orderBy('created_at').first();
-    return { at: (await db.meta.get('last_export_at'))?.value ?? null, firstEntryAt: first?.created_at ?? null };
+    const copies = (await db.meta.bulkGet(['last_export_at', 'last_sync_at'])).flatMap((copy) => copy?.value ?? []);
+    return { at: copies.sort().at(-1) ?? null, firstEntryAt: first?.created_at ?? null };
   });
+
+export const useLastExport = () => useLiveQuery(async () => ({ at: (await db.meta.get('last_export_at'))?.value ?? null }));
+
+/** How many records the account does not have yet, and when it last had them all. */
+export const useSyncProgress = () =>
+  useLiveQuery(async () => ({
+    waiting: await countUnsent(db),
+    lastSync: (await db.meta.get('last_sync_at'))?.value ?? null,
+  }));
 
 /** The current time, refreshed when the app comes back to the front and every minute. */
 export function useNow(): Date {
