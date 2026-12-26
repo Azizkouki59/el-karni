@@ -62,7 +62,7 @@ export interface ToBuy {
   id: string;
   shop_id: string;
   name: string;
-  /** null while it is still missing. Bought items stay, to be put back with one tap. */
+  /** null while it is still missing. Bought items stay, to be marked again with one tap. */
   bought_at: IsoTime | null;
   created_at: IsoTime;
 }

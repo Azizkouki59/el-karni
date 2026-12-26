@@ -68,34 +68,47 @@ test('entries from the first version still show their products and prices', asyn
   await expect(page.locator('.entry-details')).toContainText('2 × 1,350');
 });
 
-test('what ran out: add it, tick it when bought, put it back, remove it', async ({ page }) => {
+test('what ran out: one tap on ready names, another when bought', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel(S.welcome.shopName).fill('عطرية الحومة');
   await button(page, S.welcome.start).click();
   await tab(page, S.nav.stock).click();
-  await expect(page.getByText(S.stock.empty)).toBeVisible();
-  await page.getByLabel(S.stock.what).fill('حليب');
-  await button(page, S.stock.add).click();
-  await expect(page.getByLabel(S.stock.what)).toHaveValue('');
-  await page.getByLabel(S.stock.what).fill('سكّر');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.check-row')).toHaveText(['حليب', 'سكّر']);
-  await expect(heading(page)).toHaveText('2');
+  await expect(heading(page)).toHaveText('0');
+  const names = page.locator('.item-button > span');
+  await expect(names).toHaveCount(30);
+  const before = await names.allTextContents();
+  // Three quick taps, without waiting: nothing moves under the finger.
+  for (const name of ['حليب', 'عدس', 'صابون']) await names.getByText(name, { exact: true }).click();
+  await expect(heading(page)).toHaveText('3');
+  expect(await names.allTextContents()).toEqual(before);
 
   await tab(page, S.nav.today).click();
-  await expect(page.locator('.simple-row')).toHaveText(['حليب', 'سكّر']);
+  await expect(page.locator('.simple-row')).toHaveText(['حليب', 'عدس', 'صابون']);
   await page.locator('.simple-row').first().click();
-
-  await page.getByRole('checkbox', { name: 'حليب' }).click();
-  await expect(heading(page)).toHaveText('1');
-  await expect(page.locator('.check-row.done')).toHaveText('حليب');
-  await page.getByRole('checkbox', { name: 'حليب' }).click();
+  // Opened again, what is missing comes first.
+  await expect(names).toHaveText(['حليب', 'عدس', 'صابون', ...before.filter((name) => !['حليب', 'عدس', 'صابون'].includes(name))]);
+  await names.getByText('عدس', { exact: true }).click();
   await expect(heading(page)).toHaveText('2');
-  await page.getByRole('checkbox', { name: 'سكّر' }).click();
-  await button(page, S.stock.remove('سكّر')).click();
-  await expect(page.locator('.check-row')).toHaveText(['حليب']);
   await page.reload();
-  await expect(page.locator('.check-row')).toHaveText(['حليب']);
+  await expect(heading(page)).toHaveText('2');
+});
+
+test('a name that is not in the ready list is typed once, then stays', async ({ page }) => {
+  await openMockShop(page);
+  await tab(page, S.nav.stock).click();
+  await page.getByLabel(S.stock.other).fill('شامية');
+  await page.keyboard.press('Enter');
+  await expect(heading(page)).toHaveText('4');
+  await expect(page.getByLabel(S.stock.other)).toHaveValue('');
+  const own = page.locator('.item-button', { hasText: 'شامية' });
+  await expect(page.locator('.item').last()).toContainText('شامية');
+  await own.click();
+  await expect(own).toHaveAttribute('aria-pressed', 'false');
+  await page.reload();
+  await expect(own).toHaveAttribute('aria-pressed', 'false');
+  await button(page, S.stock.remove('شامية')).click();
+  await expect(own).toHaveCount(0);
+  await expect(page.locator('.item-remove')).toHaveCount(0);
 });
 
 test('payment: above the balance is refused, the whole balance clears the customer', async ({ page }) => {
