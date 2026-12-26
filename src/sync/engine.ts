@@ -148,8 +148,11 @@ async function merge(db: ShopDb, pulled: Pulled, since: number): Promise<void> {
   // What this phone sent comes back once. After a first upload that is the whole ledger,
   // and writing it again would block the owner's next credit for seconds.
   const confirmed = await db.sent.count();
-  const sent = await db.sent.bulkGet(pulled.entry.map(({ id }) => keyOf('entry', id)));
-  const incoming = pulled.entry.filter((_, i) => !sent[i]);
+  const incoming: Entry[] = [];
+  for (const group of groupsOf(pulled.entry)) {
+    const sent = await db.sent.bulkGet(group.map(({ id }) => keyOf('entry', id)));
+    incoming.push(...group.filter((_, i) => !sent[i]));
+  }
 
   await db.transaction('rw', [db.shop, db.customer, db.entry, db.to_buy, db.sent, db.meta], async () => {
     const shop = await db.shop.toCollection().first();
