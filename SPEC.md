@@ -87,7 +87,7 @@ Build one phase at a time. At the end of each: run all tests, commit, summarise 
 
 ### Phase 1: the shop app on one phone, no server
 
-- First run: shop name, then a starter list of common products the owner can edit
+- First run: shop name, then a starter list of common products, already chosen with starting prices, that the owner can edit
 - Credit list with search, new customer, opening balance from the old paper notebook
 - Customer page: credit, payment, limit, history, undo, WhatsApp reminder through a `wa.me` link that uses the saved phone number when there is one
 - New credit: product grid, `حاجة أخرى`, limit warning

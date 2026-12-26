@@ -45,16 +45,15 @@ export const S = {
   starter: {
     top: 'شنوّا تبيع؟',
     big: 'السلعة',
-    sub: 'علّم على السلعة إلي تهمّك واكتب سومها',
+    sub: 'كل شي حاضر، بدّل إلي تحب',
     name: 'الاسم',
-    price: 'السوم بالدينار',
-    qty: 'قدّاش عندك؟',
+    priceOf: (name: string) => `سوم ${name}`,
+    unpriced: 'اكتب سومهم كان تبيعهم',
+    check: 'الأسوام تقريبية، ثبّتها قبل ما تبدا',
     addOther: '+ سلعة أخرى',
     none: 'تنجّم تزيد السلعة من بعد',
-    chosen: (n: number) => (n === 1 ? 'سلعة وحدة مختارة' : n === 2 ? 'زوز سلع مختارين' : `${n} سلع مختارين`),
     missingName: 'فمّا سلعة ناقصها الاسم',
     missingPrice: (name: string) => `اكتب سوم: ${name}`,
-    badQty: (name: string) => `العدد موش واضح: ${name}`,
     start: 'نبدا نخدم',
     products: {
       milk: 'حليب', sugar: 'سكّر', coffee: 'قهوة', oil: 'زيت', water: 'ماء', pasta: 'مقرونة', tomato: 'طماطم', harissa: 'هريسة',
@@ -62,6 +61,12 @@ export const S = {
       butter: 'زبدة', cheese: 'جبن', tuna: 'تن', salt: 'ملح', chickpeas: 'حمص', lentils: 'عدس', soda: 'قازوز', juice: 'عصير',
       biscuits: 'بسكوي', chocolate: 'شكلاطة', bleach: 'جافيل', soap: 'صابون', detergent: 'غبرة صابون', tissues: 'كلينكس',
     },
+    /** What each starting price is for. */
+    sizes: {
+      milk: '1 ل', bread: 'باقات', sugar: '1 كغ', oil: '1 ل', water: '1,5 ل', eggs: '4 عظمات',
+      coffee: '250 غ', tea: '100 غ', yogurt: '100 غ', couscous: '1 كغ', semolina: '1 كغ', flour: '1 كغ',
+      tomato: '800 غ', harissa: '135 غ', tuna: '160 غ', bleach: '1,5 ل', tissues: '250 ورقة',
+    } as Record<string, string>,
   },
 
   customers: {

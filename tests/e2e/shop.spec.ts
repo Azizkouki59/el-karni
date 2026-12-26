@@ -6,11 +6,15 @@ test('first run: shop name, products, then a customer with an old balance', asyn
   await page.goto('/');
   await page.getByLabel(S.welcome.shopName).fill('عطرية الحومة');
   await button(page, S.welcome.next).click();
-  await page.locator('.pick-row', { hasText: 'حليب' }).click();
+  await expect(page.getByLabel(S.starter.priceOf('حليب'))).toHaveValue('1,350');
+  await page.getByLabel('خبز', { exact: true }).uncheck();
+  await page.getByLabel(S.starter.priceOf('روز')).fill('2500');
+  await expect(page.getByLabel('روز', { exact: true })).toBeChecked();
   await expect(button(page, S.starter.start)).toBeDisabled();
-  await page.getByLabel(S.starter.price).fill('1350');
-  await button(page, '1,350 د.ت').click();
-  await page.getByLabel(S.starter.qty).fill('24');
+  await button(page, '2,500 د.ت').click();
+  await button(page, S.starter.addOther).click();
+  await page.getByLabel(S.starter.name).fill('شامية');
+  await page.getByLabel(S.product.price).fill('3,2');
   await button(page, S.starter.start).click();
   await expect(page.locator('.head-title')).toHaveText('عطرية الحومة');
 
@@ -25,7 +29,20 @@ test('first run: shop name, products, then a customer with an old balance', asyn
   await page.goBack();
   await expect(page.locator('.customer-row')).toHaveCount(1);
   await tab(page, S.nav.stock).click();
-  await expect(stockRow(page, 'حليب').locator('.qty')).toHaveText('24');
+  await expect(page.locator('.stock-row')).toHaveCount(18);
+  await expect(stockRow(page, 'خبز')).toHaveCount(0);
+  await expect(stockRow(page, 'شامية')).toHaveCount(1);
+  await stockRow(page, 'روز').locator('.stock-open').click();
+  await expect(page.getByLabel(S.product.price)).toHaveValue('2,500');
+});
+
+test('first run in two taps: name, then start with the ready list', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel(S.welcome.shopName).fill('عطرية الحومة');
+  await button(page, S.welcome.next).click();
+  await button(page, S.starter.start).click();
+  await tab(page, S.nav.stock).click();
+  await expect(page.locator('.stock-row')).toHaveCount(17);
 });
 
 test('credit over the limit warns with the exact excess, then undo restores everything', async ({ page }) => {
