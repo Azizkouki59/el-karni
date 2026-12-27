@@ -55,7 +55,8 @@ export function Screen({ head, back = false, compact = false, actions, tab, bar,
             </button>
           )}
           <div className="head-title">{head.top}</div>
-          {IS_TRIAL && <span className="trial">{S.trial}</span>}
+          {/* On an inner screen that room goes to the customer's name. */}
+          {IS_TRIAL && !back && <span className="trial">{S.trial}</span>}
           {actions}
         </div>
         <div className="head-main">

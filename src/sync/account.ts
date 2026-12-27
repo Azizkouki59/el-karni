@@ -76,8 +76,9 @@ function savedEmail(): string | null {
   }
 }
 
-export async function startAccounts(): Promise<void> {
-  if (!HAS_ACCOUNTS) return;
+/** Returns true when the owner has just come back from Google's page, signed in or not. */
+export async function startAccounts(): Promise<boolean> {
+  if (!HAS_ACCOUNTS) return false;
   const answer = new URLSearchParams(location.search);
   const cameBack = answer.has('code') || answer.has('error');
   const email = savedEmail();
@@ -99,6 +100,7 @@ export async function startAccounts(): Promise<void> {
     else if (error || answer.has('error')) set({ status: 'signed_out', reason: 'sign_in_failed' });
   }
   schedule(0);
+  return cameBack;
 }
 
 /** Leaves for Google's page. It comes back to this same address. */

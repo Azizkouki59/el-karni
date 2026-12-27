@@ -9,7 +9,8 @@ export type Route =
   | { screen: 'edit-customer'; id: string }
   | { screen: 'stock' }
   | { screen: 'today' }
-  | { screen: 'settings' };
+  | { screen: 'settings' }
+  | { screen: 'account' };
 
 /** A message shown once, on the screen reached after an action. */
 export interface Notice {

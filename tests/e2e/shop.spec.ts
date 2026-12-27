@@ -187,3 +187,22 @@ test('with the keyboard open, the amount, the question and the save button stay 
     await expect(button(page, S.money(amount))).toBeInViewport({ ratio: 1 });
   }
 });
+
+test('a credit without a note is called a credit, and its details do not repeat the amount', async ({ page }) => {
+  await openMockShop(page);
+  await openCustomer(page, 'أم ياسين');
+  await giveCredit(page, '2,7');
+  const entry = page.locator('.entry').first();
+  await expect(entry.locator('.what > span').first()).toHaveText(S.entry.credit);
+  await entry.locator('.entry-row').click();
+  await expect(button(page, S.entry.undoThis)).toBeVisible();
+  await expect(entry.getByText('2,700')).toHaveCount(1);
+});
+
+test('the search is cleared with one tap', async ({ page }) => {
+  await openMockShop(page);
+  await page.getByLabel(S.customers.search).fill('سناء');
+  await expect(page.locator('.customer-row')).toHaveCount(1);
+  await button(page, S.customers.clearSearch).click();
+  await expect(page.locator('.customer-row')).toHaveCount(6);
+});
