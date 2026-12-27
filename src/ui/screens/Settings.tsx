@@ -8,12 +8,14 @@ import type { Shop } from '../../domain/types';
 import { downloadBackup, shareBackup } from '../../share-backup';
 import { requestPersistence } from '../../storage-safety';
 import { S } from '../../strings';
-import { useLastExport, useNow } from '../data';
+import { useLastExport, useNow, useSyncProgress } from '../data';
+import { Icon, ICONS } from '../icons';
+import { open } from '../navigation';
 import { ErrorBox, NoticeBox, TextField } from '../parts';
 import { useAccount } from '../../sync/account';
-import { AccountCard } from '../AccountCard';
 import { RestoreButton } from '../RestoreButton';
 import { Screen } from '../Screen';
+import { accountSummary } from './Account';
 import { useAction } from '../useAction';
 
 export function Settings({ shop }: { shop: Shop }) {
@@ -22,6 +24,7 @@ export function Settings({ shop }: { shop: Shop }) {
   const [isSafe, setIsSafe] = useState<boolean | null>(null);
   const account = useAccount();
   const lastExport = useLastExport();
+  const progress = useSyncProgress();
   const now = useNow();
   const archived = useLiveQuery(async () => (await db.customer.toArray()).filter((c) => c.archived && c.name)) ?? [];
   const { busy, error, run } = useAction();
@@ -42,7 +45,13 @@ export function Settings({ shop }: { shop: Shop }) {
     <Screen back compact head={{ top: S.settings.top, big: S.settings.big, sub: S.settings.sub }}>
       {message && <NoticeBox notice={{ text: message }} />}
       <ErrorBox text={error} />
-      <AccountCard />
+      {account.status !== 'none' && (
+        <button type="button" className="card account-row" onClick={() => open({ screen: 'account' })}>
+          <Icon path={ICONS.phone} size={28} />
+          <span className="who"><b>{S.account.title}</b><span className="hint">{accountSummary(account, progress?.waiting ?? 0)}</span></span>
+          <Icon path={ICONS.forward} />
+        </button>
+      )}
       <h2>{S.settings.backup}</h2>
       <div className="card padded">
         <span>{account.status === 'signed_in' ? S.settings.backupTextWithAccount : S.settings.backupText}</span>

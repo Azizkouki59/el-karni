@@ -46,11 +46,12 @@ const reopen = async (page: Page) => {
   await page.goto('about:blank');
   await page.goto('/');
 };
-const openSettings = async (page: Page) => {
+const openAccount = async (page: Page) => {
   await reopen(page);
   await button(page, S.customers.settings).click();
+  await page.locator('.account-row').click();
 };
-const status = (page: Page) => page.locator('.card.padded').first().getByRole('status').first();
+const status = (page: Page) => page.getByRole('main').getByRole('status').first();
 const newPhone = async (browser: Browser) => (await browser.newContext()).newPage();
 
 test('a new account: name the shop, and a lost phone is replaced by signing in on another', async ({ page, browser }) => {
@@ -61,7 +62,7 @@ test('a new account: name the shop, and a lost phone is replaced by signing in o
   await addCustomer(page, 'سناء', '43');
   await giveCredit(page, '2,7', 'حليب');
   await expect(heading(page)).toHaveText('45,700');
-  await openSettings(page);
+  await openAccount(page);
   await expect(status(page)).toHaveText(S.account.saved);
 
   const phone = await newPhone(browser);
@@ -78,7 +79,7 @@ test('a credit given offline is saved on the phone at once, and in the account w
   await setUpShop(page, 'عطرية الحومة');
   await addCustomer(page, 'سناء', '43');
   await waitForOffline(page);
-  await openSettings(page);
+  await openAccount(page);
   await expect(status(page)).toHaveText(S.account.saved);
 
   await context.setOffline(true);
@@ -86,7 +87,7 @@ test('a credit given offline is saved on the phone at once, and in the account w
   await openCustomer(page, 'سناء');
   await giveCredit(page, '2,7');
   await expect(heading(page)).toHaveText('45,700');
-  await openSettings(page);
+  await openAccount(page);
   await expect(status(page)).toHaveText(S.account.waiting(1));
   await expect(page.getByText(S.account.unreachable)).toBeVisible();
   await expect(page.getByText(account.email)).toBeVisible();
@@ -104,7 +105,7 @@ test('a shop that started without an account is kept when the owner signs in', a
   await setUpShop(page, 'عطرية قديمة');
   await addCustomer(page, 'وليد', '9');
   await signInOn(page, account);
-  await openSettings(page);
+  await openAccount(page);
   await expect(status(page)).toHaveText(S.account.saved);
   const phone = await newPhone(browser);
   await signInOn(phone, account);
@@ -116,7 +117,7 @@ test('two different shops: nothing changes until the owner chooses', async ({ pa
   await signInOn(page, account);
   await setUpShop(page, 'حانوت الكونت');
   await addCustomer(page, 'سناء', '43');
-  await openSettings(page);
+  await openAccount(page);
   await expect(status(page)).toHaveText(S.account.saved);
 
   const phone = await newPhone(browser);
@@ -124,7 +125,7 @@ test('two different shops: nothing changes until the owner chooses', async ({ pa
   await setUpShop(phone, 'حانوت التليفون');
   await addCustomer(phone, 'وليد', '9');
   await signInOn(phone, account);
-  await openSettings(phone);
+  await openAccount(phone);
   await expect(phone.getByText(S.account.otherShop('حانوت الكونت'))).toBeVisible();
   await button(phone, S.account.takeAccount).click();
   await button(phone, S.account.takeConfirm).click();
@@ -138,7 +139,7 @@ test('signing out keeps the ledger on the phone', async ({ page }) => {
   await signInOn(page, await newAccount());
   await setUpShop(page, 'عطرية الحومة');
   await addCustomer(page, 'سناء', '43');
-  await openSettings(page);
+  await openAccount(page);
   await expect(status(page)).toHaveText(S.account.saved);
   await button(page, S.account.signOut).click();
   await expect(status(page)).toHaveText(S.account.signedOut);
@@ -150,7 +151,7 @@ test('signing out keeps the ledger on the phone', async ({ page }) => {
 test('a session that ended is announced on the first screen', async ({ page }) => {
   await signInOn(page, await newAccount());
   await setUpShop(page, 'عطرية الحومة');
-  await openSettings(page);
+  await openAccount(page);
   await expect(status(page)).toHaveText(S.account.saved);
   await page.evaluate(() => {
     const session = JSON.parse(localStorage.getItem('account')!);
@@ -191,4 +192,20 @@ test('refusing on Google\'s page changes nothing and says so', async ({ page }) 
   await expect(page.getByText(S.account.signInFailed)).toBeVisible();
   expect(new URL(page.url()).search).toBe('');
   await setUpShop(page, 'عطرية الحومة');
+});
+
+test('an owner who already has a shop comes back from Google to the answer, good or bad', async ({ page }) => {
+  await page.goto('/');
+  await setUpShop(page, 'عطرية الحومة');
+  await page.goto('/?error=access_denied');
+  await expect(page.getByText(S.account.signInFailed)).toBeVisible();
+  await expect(heading(page)).toHaveText(S.account.big);
+
+  const session = await sessionFor(await newAccount());
+  await page.route('**/auth/v1/authorize?**', (route) => route.fulfill({ contentType: 'text/html', body: 'Google' }));
+  await button(page, S.account.google).click();
+  await expect(page.getByText('Google', { exact: true })).toBeVisible();
+  await page.route('**/auth/v1/token?grant_type=pkce', (route) => route.fulfill({ json: session }));
+  await page.goto('/?code=from-google');
+  await expect(status(page)).toHaveText(S.account.saved);
 });

@@ -99,9 +99,14 @@ export function CustomerPage({ id, shop, notice }: { id: string; shop: Shop; not
   );
 }
 
+/** A credit saved as an amount alone. */
+const isUnnamed = ({ lines: [line, second] }: Entry) => !second && line?.kind === 'free' && !line.label;
+/** One free line only repeats the title and the amount above it. */
+const hasBreakdown = ({ lines }: Entry) => lines.length > 1 || lines[0]?.kind === 'product';
+
 function titleOf(entry: Entry, byId: ReadonlyMap<string, Entry>): string {
   switch (entry.type) {
-    case 'credit': return describeLines(entry.lines, S.entry.other);
+    case 'credit': return isUnnamed(entry) ? S.entry.credit : describeLines(entry.lines, S.entry.other);
     case 'payment': return S.entry.payment;
     case 'opening': return S.entry.opening;
     case 'reversal': {
@@ -128,14 +133,14 @@ function EntryItem(props: {
       <button type="button" className="entry-row" aria-expanded={expanded} onClick={onToggle}>
         <span className="what">
           <span>{title}</span>
-          <span className="when">{entry.type === 'opening' ? S.dates.before : day}{undone && ` · ${S.entry.undone}`}</span>
+          <span className="when">{entry.type === 'opening' ? S.dates.before : day}{undone && `، ${S.entry.undone}`}<Icon path={ICONS.down} size={14} stroke={3} /></span>
         </span>
         <span dir="ltr" className={`big ${entry.amount_millimes < 0 ? 'minus' : ''}`}>{formatSigned(entry.amount_millimes)}</span>
       </button>
       {expanded && (
         <div className="entry-details">
           <span className="hint">{day} <bdi>{formatTime(entry.created_at)}</bdi></span>
-          {entry.lines.map((line, i) => (
+          {hasBreakdown(entry) && entry.lines.map((line, i) => (
             <span key={i} className="line">
               <span>{line.kind === 'product' ? `${line.name}: ${line.qty} × ${formatMoney(line.unit_price_millimes)}` : line.label ?? S.entry.other}</span>
               <span>{formatMoney(lineTotal(line))}</span>

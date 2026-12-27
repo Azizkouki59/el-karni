@@ -3,6 +3,7 @@ import type { Shop } from '../domain/types';
 import { S } from '../strings';
 import { useShop } from './data';
 import { type Notice, type Route, useNavigation } from './navigation';
+import { Account } from './screens/Account';
 import { Credit } from './screens/Credit';
 import { EditCustomer, NewCustomer } from './screens/CustomerForm';
 import { CustomerPage } from './screens/CustomerPage';
@@ -39,6 +40,7 @@ function CurrentScreen({ route, notice, shop }: { route: Route; notice: Notice |
     case 'edit-customer': return <EditCustomer id={route.id} />;
     case 'stock': return <Stock />;
     case 'today': return <Today />;
+    case 'account': return <Account />;
     case 'settings': return <Settings shop={shop} />;
   }
 }

@@ -5,7 +5,7 @@ import { db } from '../../db/instance';
 import { requestPersistence } from '../../storage-safety';
 import { S } from '../../strings';
 import { useAccount } from '../../sync/account';
-import { GoogleButton } from '../AccountCard';
+import { GoogleButton } from '../GoogleButton';
 import { ActionBar, ErrorBox, NoticeBox, TextField } from '../parts';
 import { RestoreButton } from '../RestoreButton';
 import { Screen } from '../Screen';
@@ -36,12 +36,17 @@ export function Welcome() {
       }
     >
       <UpdateNotice />
-      {fetching && <NoticeBox notice={{ text: S.welcome.fetching }} />}
+      {fetching && <NoticeBox notice={{ text: S.welcome.fetching }} busy />}
       {account.status === 'signed_in' && account.sync.kind === 'no_shop' && <NoticeBox notice={{ text: S.welcome.signedIn(account.email) }} />}
       {account.status === 'signed_in' && account.sync.kind === 'problem' && <ErrorBox text={S.account.failed} />}
-      <TextField label={S.welcome.shopName} value={name} onChange={setName} autoFocus />
-      <GoogleButton label={S.account.haveAccount} />
-      <RestoreButton label={S.welcome.haveBackup} />
+      <TextField label={S.welcome.shopName} value={name} onChange={setName} />
+      {account.status !== 'signed_in' && (
+        <section className="returning">
+          <h2>{S.welcome.returning}</h2>
+          <GoogleButton label={S.account.haveAccount} />
+          <RestoreButton label={S.welcome.haveBackup} />
+        </section>
+      )}
     </Screen>
   );
 }

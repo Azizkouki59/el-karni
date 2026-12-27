@@ -50,7 +50,8 @@ Added in the design pass over all screens, on the same colours and fonts:
 - Screens where the owner types have a small header, so that the amount and the save button both stay in view with the keyboard open.
 - The customer's history looks like a page of the paper karni: ruled lines and a red margin before the amounts.
 - A disabled button is grey with readable text, not faded.
-- Motion only answers a press, and stops when the phone asks for reduced motion.
+- Sign-in has its own page. It shows the benefit in one drawing and three short lines. The owner comes back from Google to that page, so he always sees whether it worked.
+- Motion only answers a press or shows that something is running, and stops when the phone asks for reduced motion.
 
 ## 3. Rules that must never break
 

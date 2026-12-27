@@ -8,6 +8,7 @@ import { viewCustomer } from '../customerView';
 import { type CustomerRow, useCustomerRows, useLastCopy, useNow } from '../data';
 import { Icon, ICONS } from '../icons';
 import { open } from '../navigation';
+import { Star } from '../parts';
 import { Screen } from '../Screen';
 import { UpdateNotice } from '../UpdateNotice';
 
@@ -41,7 +42,12 @@ export function Customers({ shop }: { shop: Shop }) {
       {rows.length === 0 ? <FirstCustomer /> : (
         <>
           <div className="search-row">
-            <input type="search" aria-label={S.customers.search} placeholder={S.customers.search} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <div className="search">
+              <input type="search" aria-label={S.customers.search} placeholder={S.customers.search} value={search} onChange={(e) => setSearch(e.target.value)} />
+              {search && (
+                <button type="button" aria-label={S.customers.clearSearch} onClick={() => setSearch('')}><Icon path={ICONS.remove} size={20} /></button>
+              )}
+            </div>
             <button type="button" className="button yellow raised" onClick={() => open({ screen: 'new-customer' })}>{S.customers.add}</button>
           </div>
           <div className="card">
@@ -68,13 +74,7 @@ function Row({ customer, balance }: CustomerRow) {
   const view = viewCustomer(customer, balance);
   return (
     <button type="button" className={`customer-row ${view.tone}`} onClick={() => open({ screen: 'customer', id: customer.id })}>
-      <svg className="star" aria-hidden="true" width="48" height="48" viewBox="0 0 48 48">
-        <g>
-          <rect x="8" y="8" width="32" height="32" />
-          <rect x="8" y="8" width="32" height="32" transform="rotate(45 24 24)" />
-        </g>
-        <text x="24" y="31" textAnchor="middle">{view.letter}</text>
-      </svg>
+      <Star letter={view.letter} />
       <span className="who">
         <span className="name">{view.name}</span>
         <span className="meter"><span style={{ width: `${view.use.percent}%` }} /></span>
@@ -100,7 +100,7 @@ function BackupReminder() {
   return (
     <div className="notice update">
       <span>{offerAccount ? S.customers.accountDue : S.customers.backupDue}</span>
-      <button type="button" onClick={() => open({ screen: 'settings' })}>{offerAccount ? S.customers.accountNow : S.customers.backupNow}</button>
+      <button type="button" onClick={() => open({ screen: offerAccount ? 'account' : 'settings' })}>{offerAccount ? S.customers.accountNow : S.customers.backupNow}</button>
     </div>
   );
 }
@@ -112,7 +112,7 @@ function AccountNotice() {
   return (
     <div className="notice update">
       <span>{S.account.expired}</span>
-      <button type="button" onClick={() => open({ screen: 'settings' })}>{S.account.title}</button>
+      <button type="button" onClick={() => open({ screen: 'account' })}>{S.account.signInAgain}</button>
     </div>
   );
 }

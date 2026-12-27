@@ -25,16 +25,29 @@ export function ActionBar(props: {
   );
 }
 
-export function NoticeBox({ notice, onUndo }: { notice: Notice; onUndo?: (entryId: string) => void }) {
+export function NoticeBox({ notice, onUndo, busy = false }: { notice: Notice; onUndo?: (entryId: string) => void; busy?: boolean }) {
   const { text, undoEntryId } = notice;
   return (
-    <div className="notice done" role="status">
-      <Icon path={ICONS.done} stroke={3} />
+    <div className={busy ? 'notice busy' : 'notice done'} role="status">
+      <i className={busy ? 'turning' : undefined}><Icon path={busy ? ICONS.sync : ICONS.done} stroke={busy ? 2.4 : 3} /></i>
       <span>{text}</span>
       {undoEntryId && onUndo && (
         <button type="button" onClick={() => onUndo(undoEntryId)}>{S.entry.undo}</button>
       )}
     </div>
+  );
+}
+
+/** The eight-pointed star of the zellij, with a letter. */
+export function Star({ letter }: { letter: string }) {
+  return (
+    <svg className="star" aria-hidden="true" width="48" height="48" viewBox="0 0 48 48">
+      <g>
+        <rect x="8" y="8" width="32" height="32" />
+        <rect x="8" y="8" width="32" height="32" transform="rotate(45 24 24)" />
+      </g>
+      <text x="24" y="31" textAnchor="middle">{letter}</text>
+    </svg>
   );
 }
 
